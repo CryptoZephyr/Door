@@ -1,0 +1,8 @@
+.env
+.env.*
+*.pem
+*.key
+*.mnemonic
+node_modules/
+artifacts/
+cache/
