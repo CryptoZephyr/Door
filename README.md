@@ -1,6 +1,6 @@
 # DustDoor
 
-A minimal allowlist faucet for Pharos Atlantic testnet. The owner deploys it with a relayer and a per-bucket cap. The relayer activates fresh accounts and the contract sends each one 1 wei. The owner can advance epochs and rotate the relayer. This is a spike contract, not production software.
+A minimal allowlist faucet for Pharos Atlantic testnet. The owner deploys it with a relayer and a per-bucket cap. The relayer calls `activate(user)` and the contract sends each fresh address 1 wei once, so that address can then sign and send its own sponsored `0x53` transaction. The owner can advance epochs and rotate the relayer. This is a spike contract, not production software.
 
 ## How it works
 
@@ -29,7 +29,7 @@ flowchart LR
 - Bytecode identity: rebuilt runtime keccak 0xab25db6d5b9ca7aa1acd830458428b9e03ad4440b905b329ebeda71cf7222fb2, rebuilt creation bytecode keccak 0xbf3c794eae1d5525af1974aa8b6e465be1870e92e557b221d3a075d37ab63d82, rebuilt creation input keccak 0x2843082c5008446d0602fded06fec8be2e035a461c562cdd57aeffb3c34fc220.
 - Match: the rebuilt runtime is byte-for-byte identical to the deployed runtime (1409 bytes), and the rebuilt creation prefix is byte-for-byte identical to the deployed creation input (1565 of 1629 bytes). The last 64 bytes are the constructor arguments.
 
-## Dec 13 transactions
+## Dec 13 spike transactions
 
 | Purpose | Tx hash | Block | Gas | Fee |
 | :--- | :--- | ---: | ---: | ---: |
@@ -43,8 +43,13 @@ flowchart LR
 | Activate (additional) | 0x67ee3a8d1febed723f0ed8e6854cfe08ef3efcb2313aaaec100e573cd166a5b2 | 34,575,537 |  | 0.00109632 PROS |
 | Activate (additional) | 0xa4c64a381c3d611788f6bd6512eebf8cb61eec9b0bb199186432a22bc65f069d | 34,575,468 |  | 0.00109632 PROS |
 | Sponsored 0x53 for F | 0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41 | 34,575,543 | 36,575 |  |
+
+## Dec 14 follow-up
+
+| Purpose | Tx hash | Block | Gas | Fee |
+| :--- | :--- | ---: | ---: | ---: |
 | Activate F3 | 0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4 | 34,579,917 | 109,632 | 0.00109632 PROS |
-| Sponsored 0x53 for F3 (reverted) | 0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32 |  |  |  |
+| Sponsored 0x53 for F3 (reverted) | 0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32 | 34,591,755 | 36,542 |  |
 
 Explorer base: https://atlantic.pharosscan.xyz/tx/
 
@@ -68,7 +73,7 @@ The script compiles with the optimizer enabled, runs 200, and EVM shanghai, then
 
 ## Verification and proof pack
 
-- Pharos verification: the pharosscan verify API returned HTTP 403 for the full source, so the on-chain verification record is not confirmed. The local rebuild matches the deployed bytecode byte-for-byte, which is the evidence used here.
+- Pharos verification: pharosscan shows Contract Source Code Verified (Exact Match) for DustDoor at https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code, compiler v0.8.24+commit.e11b9ed9, optimizer 200, shanghai. The local rebuild also matches the deployed runtime byte-for-byte (1409 bytes).
 - Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` were generated with the kit's `./lab proof-pack`. They cover 11 confirmed sponsor-boundary transactions with fees and explorer links. The evidence files include the wallet B control and the challenge 01/02 artifacts. No private keys are included.
 
 ## License
