@@ -92,7 +92,7 @@ The script compiles with the optimizer enabled, runs 200, and EVM shanghai, then
 ## Verification and proof pack
 
 - Pharos verification: pharosscan shows Contract Source Code Verified (Exact Match) for DustDoor at https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code, compiler v0.8.24+commit.e11b9ed9, optimizer 200, shanghai. The local rebuild also matches the deployed runtime byte-for-byte (1409 bytes).
-- Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` were generated with the kit's `./lab proof-pack`. They cover 11 confirmed sponsor-boundary transactions with fees and explorer links. The evidence files include the wallet B control and the challenge 01/02 artifacts. No private keys are included.
+- Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` were generated with the kit's `./lab proof-pack`. They cover 11 confirmed sponsor-boundary transactions with fees and explorer links, plus the two fresh-sender boundary transactions in `evidence/dustdoor-boundary-summary.json`. That boundary shows a sponsored `ReferenceApp.run(1)` from a fresh wallet being refused with `SENDER_NOT_ACTIVATED` before activation and approved by the same preflight after W funded and activated it. The evidence files include the wallet B control and the challenge 01/02 artifacts. No private keys are included.
 
 ## License
 
