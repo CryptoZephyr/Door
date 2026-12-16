@@ -10,7 +10,7 @@ function namer(addresses) {
   const names = {
     [lower(addresses.W)]: 'W, the relayer',
     [lower(addresses.agent)]: 'the agent',
-    [lower(addresses.door)]: 'Dust Door',
+    [lower(addresses.door)]: 'Door',
     [lower(addresses.targetedSponsor)]: 'TargetedSponsor',
     [lower(addresses.challengeSponsor)]: 'ChallengeSponsor',
     [lower(addresses.quotaProbeSender)]: 'wallet C',
@@ -47,7 +47,7 @@ function describe(row, ctx) {
       };
     case 'activate':
       return {
-        cls: 'door', tag: 'door opens', title: 'Dust Door hands over 1 wei',
+        cls: 'door', tag: 'door opens', title: 'Door hands over 1 wei',
         body: 'Door.activate sends exactly 1 wei. The account now exists on chain, so it can sign sponsored 0x53 transactions.',
         facts: [['tx', txLink(row.txHash)], ['block', esc(row.block)], ['gas paid by', esc(who(row.whoPaid))], ['balance after', `${esc(row.agentBalanceWei)} wei`]],
       };
@@ -102,11 +102,9 @@ function render(run) {
   const works = steps.filter((s) => s.step === 'work' && s.status === 1);
   const sponsorPaid = steps.filter((s) => s.txHash && lower(s.whoPaid) === lower(a.targetedSponsor)).length;
 
-  if (run.network?.chainId) document.getElementById('net').textContent = `Pharos Atlantic · ${run.network.chainId}`;
-
   document.getElementById('tally').innerHTML = [
     ['0', 'PROS at birth'],
-    ['1 wei', 'from Dust Door'],
+    ['1 wei', 'from Door'],
     [String(works.length), 'sponsored work calls'],
     [String(sponsorPaid), 'txs the sponsor paid for'],
   ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
@@ -130,7 +128,7 @@ function render(run) {
 
   const cast = [
     ['Agent', a.agent, 'the wallet this page follows'],
-    ['Dust Door', a.door, 'sends 1 wei to fresh wallets, relayer-only'],
+    ['Door', a.door, 'sends 1 wei to fresh wallets, relayer-only'],
     ['W', a.W, 'the relayer that calls Door'],
     ['TargetedSponsor', a.targetedSponsor, 'pays gas for allowlisted targets'],
     ['ChallengeSponsor', a.challengeSponsor, 'per-wallet quota sponsor'],
