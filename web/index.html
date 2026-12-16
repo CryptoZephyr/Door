@@ -3,18 +3,46 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dust Door watch</title>
+  <title>Dust Door / agent watch</title>
+  <meta name="description" content="A fresh wallet is born at 0 PROS, gets 1 wei from Dust Door, then works on Pharos without ever paying gas." />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <header class="mast">
+    <div class="mast-row">
+      <span class="mark" aria-hidden="true"><span></span></span>
+      <span class="brand">Dust Door</span>
+      <span class="net" id="net">Pharos Atlantic</span>
+    </div>
+  </header>
+
   <main>
-    <header>
-      <h1>Dust Door agent watch</h1>
-      <p class="sub">Read-only. No keys. Loads <code>data/latest.json</code> from the agent run log (RPC is optional).</p>
-    </header>
-    <section id="meta" class="meta"></section>
-    <section id="cards" class="cards"></section>
+    <section class="hero">
+      <p class="kicker">Track 3 / agent loop / run log</p>
+      <h1>Born with <em>nothing</em>.<br />Worked anyway.</h1>
+      <p class="lede">A fresh agent wallet starts at 0 PROS. Dust Door hands it 1 wei so the chain knows it exists. From there a sponsor pays every call. When its work budget is spent and a quota sponsor refuses, it stops instead of paying gas itself.</p>
+      <div class="tally" id="tally"></div>
+    </section>
+
+    <section class="ledger">
+      <div class="ledger-head">
+        <h2>The run, step by step</h2>
+        <p id="started" class="muted"></p>
+      </div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section class="cast">
+      <h2>Who is who</h2>
+      <dl id="cast"></dl>
+    </section>
+
+    <footer class="foot">
+      <p>Read-only. This page never signs and holds no keys. It renders <code>data/latest.json</code>, the log the agent wrote during its live run.</p>
+      <p><a href="https://github.com/CryptoZephyr/Door">Source on GitHub</a> · MIT</p>
+    </footer>
   </main>
+
   <script src="./app.js" type="module"></script>
 </body>
 </html>
