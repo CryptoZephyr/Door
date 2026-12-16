@@ -4,31 +4,57 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Door / agent watch</title>
-  <meta name="description" content="A fresh wallet is born at 0 PROS, gets 1 wei from Door, then works on Pharos without ever paying gas." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cpath fill='none' stroke='%2317150f' stroke-width='2.5' d='M4 38V12a12 12 0 0 1 24 0v26'/%3E%3Ccircle cx='22' cy='22' r='2.2' fill='%23b5892f'/%3E%3C/svg%3E" />
+  <meta name="description" content="A fresh agent wallet starts at 0 PROS, gets 1 wei from Door, then works on Pharos while a sponsor pays every call." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='8' height='14' fill='%2314161a'/%3E%3Crect x='12' y='9' width='8' height='14' fill='%231d6b52'/%3E%3Crect x='23' y='10' width='6' height='12' fill='none' stroke='%23b8862a' stroke-width='2'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="mast">
-    <div class="mast-row">
-      <span class="mark" aria-hidden="true"><span></span></span>
+    <div class="wrap mast-row">
       <span class="brand">Door</span>
+      <a class="mast-link" href="https://github.com/CryptoZephyr/Door">GitHub</a>
     </div>
   </header>
 
-  <main>
+  <main class="wrap">
     <section class="hero">
-      <h1>Born with <em>nothing</em>.<br />Worked anyway.</h1>
-      <p class="lede">A fresh agent wallet starts at 0 PROS. Door hands it 1 wei so the chain knows it exists. From there a sponsor pays every call. When its work budget is spent and a quota sponsor refuses, it stops instead of paying gas itself.</p>
-      <div class="tally" id="tally"></div>
+      <h1>Born with <span class="agent-word">nothing</span>.<br />Worked anyway.</h1>
+      <p class="lede">A fresh agent wallet starts at 0 PROS. Door hands it 1 wei so the chain knows it exists. From then on a sponsor pays every call. When the budget runs out and a quota sponsor refuses, the agent stops instead of paying gas itself.</p>
+      <p class="for">For Pharos dApps: let a brand-new wallet make its first sponsored transaction without holding PROS.</p>
+
+      <div class="legend" aria-label="Who pays">
+        <span class="lg w"><i></i>W, the relayer</span>
+        <span class="lg s"><i></i>Sponsor</span>
+        <span class="lg a"><i></i>Agent</span>
+      </div>
+
+      <div class="tally" id="tally" aria-busy="true">
+        <div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div>
+      </div>
     </section>
 
     <section class="ledger">
       <div class="ledger-head">
         <h2>The run, step by step</h2>
-        <p id="started" class="muted"></p>
+        <p id="started" class="meta"></p>
       </div>
-      <ol class="steps" id="steps"></ol>
+      <ol class="steps" id="steps" aria-busy="true">
+        <li class="step sk-step"><span class="dot"></span><div class="card sk-card"></div></li>
+        <li class="step sk-step"><span class="dot"></span><div class="card sk-card"></div></li>
+        <li class="step sk-step"><span class="dot"></span><div class="card sk-card"></div></li>
+      </ol>
+    </section>
+
+    <section class="rerun" id="rerun">
+      <h2>Rerun it yourself</h2>
+      <p>The same loop, as a dry run. Nothing is broadcast. Use a throwaway key for W.</p>
+      <div class="cmd">
+        <pre><code id="cmd">git clone https://github.com/CryptoZephyr/Door
+cd Door/agent &amp;&amp; npm install
+PRIVATE_KEY_W=0x... BROADCAST=0 AGENT_WORK_BUDGET=3 node run.mjs</code></pre>
+        <button type="button" id="copy">Copy</button>
+      </div>
+      <p class="sub"><a href="https://github.com/CryptoZephyr/Door#reproduce">Full repro steps, including the live run and the bytecode match</a></p>
     </section>
 
     <section class="cast">
@@ -37,7 +63,7 @@
     </section>
 
     <footer class="foot">
-      <p>Read-only. This page never signs and holds no keys. It renders <code>data/latest.json</code>, the log the agent wrote during its live run.</p>
+      <p>This page is read-only. It never signs and holds no keys. It renders <code>data/latest.json</code>, the log the agent wrote during its live run.</p>
       <p><a href="https://github.com/CryptoZephyr/Door">Source on GitHub</a> · MIT</p>
     </footer>
   </main>
