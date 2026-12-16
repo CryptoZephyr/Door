@@ -1,6 +1,6 @@
 # Dust Door build audit
 
-This audit applies the project checklist to the repository at commit `763612c1db9f92b8635a8ba0447c5af6a08a992c`. It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
+This audit applies the project checklist to the repository at commit . It is the tip of Door  after the full documentation consistency fix. It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
 
 ## 1. Problem first
 
@@ -36,9 +36,9 @@ Before treating this as production-ready, add offline behavioral tests for those
 
 ## 6. Evidence
 
-The historical `cSpoofAttempt` was not valid evidence of a zero-quota boundary: it used payer data naming W, and the receipt alone did not show that quota enforcement caused the revert. A later clean call from C, `0xe12d77d990...` at block `34,799,812`, is the on-chain quota boundary. Preflight and `checkPayment` at that block both return `InsufficientBudget` with remainingWei 0, the receipt is type `0x53` status 0 with C paying `0.000028612 PROS`, and `remainingBudgetWei(C)` stayed 0. The transaction's own revert payload is empty (`0x`) on a parent-block replay, so the quota cause is carried by the policy read and fee attribution, not by a decoded custom error.
+The historical `cSpoofAttempt` was not valid evidence of a zero-quota boundary: it used payer data naming W, and the receipt alone did not show that quota enforcement caused the revert. The on-chain quota boundary is the B/C pair on ChallengeSponsor: same sponsor, target, `run(1)` calldata, value 0, and empty payerData. B (`0x2e750f6e`) had 0.01 PROS remaining, was Approved, and was sponsor-paid `0.000034266 PROS`. C (`0xe12d77d990`) had 0 remaining, got `InsufficientBudget`, paid `0.000028612 PROS`, and its sponsored replay revert payload is empty (`0x`). C's gas estimate also reverted with no data. `checkPayment` at C's mined block returns `InsufficientBudget` with remainingWei 0.
 
-The proof pack records successful and reverted transactions, fee attribution, a B successful control, and the fresh-wallet TargetedSponsor preflight transition. A separate earlier transaction confirms a fresh wallet's sponsored `ReferenceApp.run(1)` call succeeded: [`0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41`](https://atlantic.pharosscan.xyz/tx/0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41), type `0x53`, status 1, 36,575 gas. The README's later fresh-wallet preflight test did not broadcast a ReferenceApp transaction. That is accurate and distinct from this earlier successful `run(1)` transaction. The testnet deployment source is reported as verified and bytecode-matched.
+The proof pack also records the fresh-wallet TargetedSponsor preflight transition (`SENDER_NOT_ACTIVATED` then approved), TargetedSponsor-paid `Door.activate(F)`, and a separate earlier successful fresh-wallet sponsored `ReferenceApp.run(1)`: [`0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41`](https://atlantic.pharosscan.xyz/tx/0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41). The later preflight-boundary test did not broadcast a ReferenceApp transaction. The testnet deployment source is reported as verified and bytecode-matched.
 
 The on-chain receipts support the transaction claims. Preflight approval is a local sponsor decision, not an on-chain receipt. Keep that distinction in future claims and demos. The repository does not report product usage, conversion, or reliability metrics, so none should be inferred from these tests.
 

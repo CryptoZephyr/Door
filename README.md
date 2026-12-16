@@ -4,6 +4,14 @@ Dust Door is a Pharos Atlantic Testnet contract that lets a relayer activate an 
 
 On-chain testnet evidence confirms a contract-funded 1-wei wallet submitted a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A separate transaction confirms TargetedSponsor can pay for W's call to `Door.activate(F)`. These are distinct sponsorship paths. The deployed contract is a testnet proof of the activation flow, not a production faucet.
 
+## Boundaries at a glance
+
+| Boundary | Evidence | Result |
+| --- | --- | --- |
+| 1. ChallengeSponsor quota | B control `0x2e750f6e` vs C refusal `0xe12d77d9` (same sponsor, target, `run(1)`, value 0, empty payerData) | B had 0.01 PROS remaining, Approved, sponsor-paid `0.000034266 PROS`. C had 0 remaining, `InsufficientBudget`, sender-paid `0.000028612 PROS`. |
+| 2. Fresh-sender activation gate | Preflight before/after Door activation (`0xd8a7040c`, `0x9fb87d0e`) | `SENDER_NOT_ACTIVATED` before activation; approved after. No sponsored `ReferenceApp` broadcast in that test. |
+| Control | B `0x2e750f6e` | Successful sponsored `ReferenceApp.run(1)` on ChallengeSponsor. |
+
 ## How it works
 
 - `activate(user)` can only be called by the relayer. It reverts unless the user has zero balance and no bytecode. It marks the user activated, increments the bucket counter, sends 1 wei, and emits `Activated`.
@@ -59,12 +67,12 @@ Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the Pharo
 | Replacement activation C | [0xa38762d7045586aeda9c4993e9949ab98343a86201439234be64f49551692f4a](https://atlantic.pharosscan.xyz/tx/0xa38762d7045586aeda9c4993e9949ab98343a86201439234be64f49551692f4a) | success, 109,632 gas |
 | Replacement activation D | [0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123](https://atlantic.pharosscan.xyz/tx/0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123) | success, 92,520 gas |
 | Replacement activation E | [0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789](https://atlantic.pharosscan.xyz/tx/0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789) | success, 109,632 gas |
+| Sponsored `run(0)` revert (warmup sender, not F3) | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
 
 ## Dec 14 F3 follow-up
 
 | Purpose | Transaction | Result |
 | --- | --- | --- |
-| Sponsored `run(0)` revert, separate Dec 13 transaction | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
 | F3 sponsored `run(0)` revert | [0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32](https://atlantic.pharosscan.xyz/tx/0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32) | type `0x53`, reverted, 36,542 gas |
 | Activate F3 | [0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4](https://atlantic.pharosscan.xyz/tx/0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4) | success, 109,632 gas |
 
@@ -82,9 +90,16 @@ Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the Pharo
 
 The historical `cSpoofAttempt` transaction was a payer-data isolation probe, not a quota-boundary test. Before broadcast, C's zero-quota preview returned `InsufficientBudget`; the included transaction then reverted with no receipt logs, and C paid its own gas. The execution-time revert does not establish that the submitted spoof payload caused a quota-boundary refusal. See `evidence/challenge-01-isolation.json` for the inputs and before/after snapshots. Don't cite this transaction as a zero-quota boundary.
 
-## ChallengeSponsor zero-quota boundary
+## ChallengeSponsor quota boundary (B vs C)
 
-A clean quota refusal is recorded in [`0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb). Sender C (`0x45B3B40d...`) called `ReferenceApp.run(1)` through ChallengeSponsor with value 0 and empty payerData. Preflight returned `InsufficientBudget` with 0 remaining. The receipt is type `0x53`, status 0, block `34,799,812`, gasUsed 28,612; C paid `0.000028612 PROS`. Replaying the sponsored call at parent block `34,799,811` returns raw revert data `0x` (empty), so there is no custom error to decode; public `debug_traceTransaction` is unavailable (403). Separately, `checkPayment` at the mined block returns decision `InsufficientBudget` and `remainingBudgetWei(C)` stayed 0. Machine-readable details: `evidence/challenge-quota-boundary-c.json`.
+B and C used the same ChallengeSponsor (`0xfa219F14...`), the same target (`ReferenceApp`), the same calldata `run(1)`, value 0, and empty payerData. The difference is remaining quota.
+
+| Sender | Tx | Remaining before | Policy | Receipt | Fee bearer | Fee |
+| --- | --- | --- | --- | --- | --- | --- |
+| B `0xb0a96387...` | [`0x2e750f6e...`](https://atlantic.pharosscan.xyz/tx/0x2e750f6e05c948946b956efdd06e02fe9a59532e6d4bee069c286d78311e3f09) | 0.01 PROS | Approved | type `0x53`, status 1, gasUsed 34,266 | ChallengeSponsor | `0.000034266 PROS` |
+| C `0x45B3B40d...` | [`0xe12d77d9...`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb) | 0 PROS | `InsufficientBudget` | type `0x53`, status 0, gasUsed 28,612, raw revert `0x` | Sender C | `0.000028612 PROS` |
+
+C's `eth_estimateGas` for that envelope also reverted with no data, so gas limit `100000` was chosen explicitly. Replaying the sponsored call at parent block `34,799,811` returns raw revert data `0x`; public `debug_traceTransaction` is unavailable (403). At the mined block, `checkPayment` returns decision `InsufficientBudget` and `remainingBudgetWei(C)` stayed 0. Details: `evidence/challenge-quota-boundary-c.json`.
 
 ## Reproduce
 
@@ -93,7 +108,22 @@ npm install solc@0.8.24
 ./reproduce.sh
 ```
 
-The script compiles with the optimizer enabled, runs 200, and EVM shanghai, then prints the creation and runtime sizes and compares the runtime with the deployed bytecode. Expected: creation 1565, runtime 1409, match true.
+`./reproduce.sh` compiles DustDoor with optimizer 200 and EVM shanghai, then compares the rebuilt runtime to the checked-in file `out/DustDoor.runtime.bin`. That file was captured with `eth_getCode` at Door `0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299` on RPC `https://atlantic.dplabs-internal.com` (1409-byte runtime). Expected script output: creation 1565, runtime 1409, `runtime MATCH deployed bytecode`.
+
+To fetch the live runtime and diff it yourself:
+
+```bash
+python3 - <<'PY'
+import json, urllib.request, pathlib
+rpc='https://atlantic.dplabs-internal.com/'
+door='0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299'
+body=json.dumps({'jsonrpc':'2.0','id':1,'method':'eth_getCode','params':[door,'latest']}).encode()
+with urllib.request.urlopen(urllib.request.Request(rpc,data=body,headers={'Content-Type':'application/json'}),timeout=30) as r:
+    live=json.load(r)['result'].lower().replace('0x','')
+local=pathlib.Path('out/DustDoor.runtime.bin').read_text().strip().lower().replace('0x','')
+print('live bytes', len(live)//2, 'match', live==local)
+PY
+```
 
 ## Verification and proof pack
 

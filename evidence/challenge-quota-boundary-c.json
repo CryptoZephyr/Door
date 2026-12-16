@@ -141,5 +141,6 @@
     "receiptRevertReasonField": null,
     "receiptLogs": 0,
     "note": "The included transaction reverts with empty revert data. No custom error selector is present to decode. ChallengeSponsor.checkPayment at the mined block still returns InsufficientBudget with remainingWei 0; that is a separate policy read, not the transaction revert payload."
-  }
+  },
+  "gasEstimateNote": "eth_estimateGas for this envelope reverted with no data (CALL_EXCEPTION). chosenGasLimit 100000 was used instead."
 }

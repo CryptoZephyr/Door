@@ -109,11 +109,15 @@
       "senderDeltaWei": "-34942000000000",
       "senderDeltaPhrs": "-0.000034942",
       "senderDeltaSource": "pre_post_snapshot",
-      "feeBearer": "Unconfirmed",
-      "classification": "SPONSORED_FEE_ATTRIBUTION_UNRESOLVED",
-      "sponsorApproved": null,
+      "feeBearer": "Sender (0x9b9bBE54E3D2238E1BE1dBd720472a5EB970Aa4C)",
+      "classification": "SPONSOR_DECLINED_AT_EXECUTION",
+      "sponsorApproved": false,
       "sponsorLogs": [],
-      "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise)."
+      "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise).",
+      "actualGasFeePros": "0.000034942",
+      "senderDeltaPros": "-0.000034942",
+      "sponsorDecisionSource": "sender_balance_delta_equals_gas_fee",
+      "interpretation": "Sender balance fell by exactly gasUsed * effectiveGasPrice (34,942 * 1 gwei). No sponsor approval logs. Fee bearer is the sender."
     },
     {
       "label": "send-slot-WARMUP",
