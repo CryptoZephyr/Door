@@ -8,12 +8,12 @@
 
 | Step / Boundary | Type | Receipt Status | Sender | Actual Gas Fee | Fee Bearer | Explorer Link |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `warmup-1-valid-sponsored-tx` | `0x53` | SUCCESS (0x1) | `0x9b9bBE54...` | `undefined PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0xe1fd26a90a...](https://atlantic.pharosscan.xyz/tx/0xe1fd26a90a54e7f12669edafd6874fbcdae7b95ef15c5c12ea42fe1f2e7cdb31) |
-| `warmup-2-over-quota-rejection` | `0x53` | SUCCESS (0x1) | `0x9b9bBE54...` | `undefined PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x24448e2410...](https://atlantic.pharosscan.xyz/tx/0x24448e2410cda5bdf6edc45a7ca340ffaf9aeb89984275d8d585760b6179c475) |
-| `send-slot-WARMUP` | `0x53` | REVERTED (0x0) | `0x9b9bBE54...` | `undefined PROS` | Unconfirmed | [0x93fc0b1a55...](https://atlantic.pharosscan.xyz/tx/0x93fc0b1a55b64d29f9ab746f8a8256ee879076cb33701558ce9027e9f676e46b) |
-| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `undefined PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x0ea937e5c2...](https://atlantic.pharosscan.xyz/tx/0x0ea937e5c2199ed755d674cbbcff5caa896c432e95cf5d20bb9099b96cfc48dc) |
-| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `undefined PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0xcf5292774c...](https://atlantic.pharosscan.xyz/tx/0xcf5292774c6679d025a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) |
-| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `undefined PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x69ed537a98...](https://atlantic.pharosscan.xyz/tx/0x69ed537a98c21e9a346967a77f96a5d38224ed4c5c206cb976194e1bf2ddb49d) |
+| `warmup-1-valid-sponsored-tx` | `0x53` | SUCCESS (0x1) | `0x9b9bBE54...` | `0.000060527 PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0xe1fd26a90a...](https://atlantic.pharosscan.xyz/tx/0xe1fd26a90a54e7f12669edafd6874fbcdae7b95ef15c5c12ea42fe1f2e7cdb31) |
+| `warmup-2-quota-reservation` | `0x53` | SUCCESS (0x1) | `0x9b9bBE54...` | `0.000043792 PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x24448e2410...](https://atlantic.pharosscan.xyz/tx/0x24448e2410cda5bdf6edc45a7ca340ffaf9aeb89984275d8d585760b6179c475) |
+| `send-slot-WARMUP` | `0x53` | REVERTED (0x0) | `0x9b9bBE54...` | `0.000034942 PROS` | Unconfirmed | [0x93fc0b1a55...](https://atlantic.pharosscan.xyz/tx/0x93fc0b1a55b64d29f9ab746f8a8256ee879076cb33701558ce9027e9f676e46b) |
+| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `0.000060527 PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x0ea937e5c2...](https://atlantic.pharosscan.xyz/tx/0x0ea937e5c2199ed755d674cbbcff5caa896c432e95cf5d20bb9099b96cfc48dc) |
+| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `0.000041995 PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0xcf5292774c...](https://atlantic.pharosscan.xyz/tx/0xcf5292774c6679d0259bfe3ac319bf731fee89af56fbce5aab45d78705f41dac) |
+| `send-slot-WARMUP` | `0x53` | SUCCESS (0x1) | `0x6F92DbCd...` | `0.000041995 PROS` | Payer (0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356) via SponsorRegistry | [0x69ed537a98...](https://atlantic.pharosscan.xyz/tx/0x69ed537a98c21e9a346967a77f96a5d38224ed4c5c206cb976194e1bf2ddb49d) |
 | `01-identity-and-call-isolation/cSpoofAttempt` | `0x53` | REVERTED (0x0) | `0x45B3B40d...` | `0.000029108 PROS` | Sender (0x45B3B40dCa07b9677DA002213e6b22f5d70CE235) | [0x5d87cfcd47...](https://atlantic.pharosscan.xyz/tx/0x5d87cfcd47dab89a56dc8ad6c1c1f808a3db2b1cd1aa6cc548aa05c4e8d5104e) |
 | `01-identity-and-call-isolation/aTamperAttempt` | `0x53` | REVERTED (0x0) | `0x29879768...` | `0.000027399 PROS` | Sender (0x29879768DE8D00EFFBEDF60bA681779434d5f798) | [0xe2dfc3b63b2c21725b56254cba00ab6f22a16a9d7531d239b09e69faed566634](https://atlantic.pharosscan.xyz/tx/0xe2dfc3b63b2c21725b56254cba00ab6f22a16a9d7531d239b09e69faed566634) |
 | `01-identity-and-call-isolation/bControlAttempt` | `0x53` | SUCCESS (0x1) | `0xb0a96387...` | `0.000034266 PROS` | Payer (0xfa219F1493D5ee63cEbC266327E40F0A299D431B) via SponsorRegistry | [0x2e750f6e05...](https://atlantic.pharosscan.xyz/tx/0x2e750f6e05c948946b956efdd06e02fe9a59532e6d4bee069c286d78311e3f09) |
@@ -21,6 +21,14 @@
 | `02-revert-and-ledger-forensics/aDirectWillPayStep` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000029938 PROS` | Sender (0x29879768DE8D00EFFBEDF60bA681779434d5f798) | [0x9e301b1bf2...](https://atlantic.pharosscan.xyz/tx/0x9e301b1bf27fcb6a02631229c32cd7824f665b9e7be3abcb12489f70ec336c2d) |
 | `dust-door-unactivated-sender-1wei-fund` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000021055 PROS` | Sender (W) | [0xd8a7040ccf9154f791a01666a718946d6a38bf4d759e9fb45171d3886c30d4cb](https://atlantic.pharosscan.xyz/tx/0xd8a7040ccf9154f791a01666a718946d6a38bf4d759e9fb45171d3886c30d4cb) |
 | `dust-door-activate-fresh` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000092532 PROS` | Sender (W) | [0x9fb87d0e60f5...](https://atlantic.pharosscan.xyz/tx/0x9fb87d0e60f5ef0201ac66ef95917f6e9f2e023a6f04a6b6bf032b2e485353a0) |
+
+## Boundaries
+
+- Boundary 1: sender C was refused by ChallengeSponsor at zero quota; the included revert charged C `0.000029108 PROS` (`0x5d87cfcd...`).
+- Boundary 2: a fresh wallet was refused with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded Door with 1 wei and activated it (`0xd8a7040c...`, `0x9fb87d0e...`). No sponsored `ReferenceApp` call was broadcast.
+- Control: B's successful sponsored request, paid by ChallengeSponsor `0.000034266 PROS` (`0x2e750f6e...`).
+
+These show distinct boundaries: ChallengeSponsor quota enforcement and Door activation gating.
 
 ## Fresh Unactivated Sender Boundary
 

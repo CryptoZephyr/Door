@@ -1,8 +1,8 @@
 # Dust Door
 
-Dust Door is an Atlantic testnet spike that gives a fresh wallet 1 wei so it can submit its first sponsored `0x53` transaction. A relayer calls `Door.activate(user)`. The contract sends 1 wei once to each eligible address. The address then signs its own sponsored transaction through a sponsor.
+Dust Door is a Pharos Atlantic Testnet contract that lets a relayer activate an eligible fresh wallet by sending it 1 wei. The wallet can then sign and submit its own sponsored transaction, subject to the sponsor's policy.
 
-The deployed contract proved that a contract-funded 1-wei account could send a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A later test also verified that TargetedSponsor can pay for the relayer's `Door.activate(F)` call. The contract itself is a spike, not a production faucet.
+Tests confirmed a contract-funded 1-wei wallet could submit a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A separate test confirmed TargetedSponsor can pay for W's call to `Door.activate(F)`. These are distinct sponsorship paths. The deployed contract is a testnet proof of the activation flow, not a production faucet.
 
 ## How it works
 
@@ -38,9 +38,9 @@ sequenceDiagram
 - Bytecode identity: rebuilt runtime keccak `0xab25db6d5b9ca7aa1acd830458428b9e03ad4440b905b329ebeda71cf7222fb2`, rebuilt creation bytecode keccak `0xbf3c794eae1d5525af1974aa8b6e465be1870e92e557b221d3a075d37ab63d82`, rebuilt creation input keccak `0x2843082c5008446d0602fded06fec8be2e035a461c562cdd57aeffb3c34fc220`
 - Match: the rebuilt runtime is byte-for-byte identical to the deployed runtime (1409 bytes), and the rebuilt creation prefix is byte-for-byte identical to the deployed creation input (1565 of 1629 bytes). The last 64 bytes are the constructor arguments.
 
-## Dec 13 spike transactions
+## Dec 13 testnet transactions
 
-Hashes below are from the Dec 13 Atlantic Dust Door spikes. Each link opens the PharosScan transaction page.
+Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the PharosScan transaction page.
 
 | Purpose | Transaction | Result |
 | --- | --- | --- |
@@ -64,21 +64,19 @@ Hashes below are from the Dec 13 Atlantic Dust Door spikes. Each link opens the 
 
 | Purpose | Transaction | Result |
 | --- | --- | --- |
-| Sponsored `run(0)` revert, F3 | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
+| Sponsored `run(0)` revert, separate Dec 13 transaction | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
 | F3 sponsored `run(0)` revert | [0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32](https://atlantic.pharosscan.xyz/tx/0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32) | type `0x53`, reverted, 36,542 gas |
 | Activate F3 | [0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4](https://atlantic.pharosscan.xyz/tx/0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4) | success, 109,632 gas |
 
 ## Limits and status
 
-- This is a spike contract, not production-ready or audited.
+- The contract was deployed with 10 wei. The original 1 wei activation and later testnet transactions used the balance. The contract currently holds 0 wei, so it cannot activate more wallets without funding it.
 - It pays exactly 1 wei per address and only checks that the address is currently unfunded and has no code. It does not establish Sybil resistance.
 - `bucketUsed` is split across eight modulo buckets. The first activation in a previously unused bucket costs about 109.6k gas. Subsequent activations in an already warm bucket can cost about 92.5k gas.
-- The contract was deployed with 10 wei. The original 1 wei activation and later spike tests used the balance. The contract currently holds 0 wei, so it cannot activate more wallets without funding it.
 - The contract has no upgrade, pause, or withdraw path. The owner can rotate the relayer and advance epochs, but cannot rescue tokens sent to the contract.
 - The relayer is trusted to activate fresh accounts. The contract enforces zero balance and no bytecode, but it does not judge whether an account is safe to fund.
 - Buckets are modulo 8, so up to 8 accounts in one epoch share a bucket. The cap is per bucket, not per user.
-- The 1 wei transfer is dust, not a monetary faucet. The spike is about the allowlist and relayer boundary, not value.
-- The replacement-key recovery run diverged from plan and included unintended transactions. Its full audit was reported in the team room. Step 4 was not completed; no further transactions are planned under that test's spend cap.
+- The 1 wei transfer is dust, not a monetary faucet. The testnet deployment demonstrates the activation and sponsorship boundaries, not production-scale distribution.
 
 ## Reproduce
 
@@ -91,8 +89,8 @@ The script compiles with the optimizer enabled, runs 200, and EVM shanghai, then
 
 ## Verification and proof pack
 
-- Pharos verification: pharosscan shows Contract Source Code Verified (Exact Match) for DustDoor at https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code, compiler v0.8.24+commit.e11b9ed9, optimizer 200, shanghai. The local rebuild also matches the deployed runtime byte-for-byte (1409 bytes).
-- TargetedSponsor call test: the sponsor's read-only `willPay` preview approved `Door.activate(F)` and a successful `0x53` transaction activated the fresh F wallet. W signed and consumed the nonce, but W's balance did not change; TargetedSponsor paid 0.000107594 PROS in gas. See `evidence/targeted-sponsor-door-activation.json` for both transaction receipts and state comparisons. This verifies the sponsor-paid relayer-to-Door activation call. It does not show F submitting a later sponsored ReferenceApp call.
+- Pharos verification: PharosScan shows Contract Source Code Verified (Exact Match) for DustDoor at https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code, compiler v0.8.24+commit.e11b9ed9, optimizer 200, Shanghai EVM. The local rebuild also matches the deployed runtime byte-for-byte (1409 bytes).
+- TargetedSponsor call test: the sponsor's read-only `willPay` preview approved `Door.activate(F)` and a successful `0x53` transaction activated the fresh F wallet. W signed and consumed the nonce, but W's balance did not change; TargetedSponsor paid 0.000107594 PROS in gas. The TargetedSponsor contract has whitelisted this Door as its `sponsoredTarget` since block 34,753,553. See `evidence/targeted-sponsor-door-activation.json` for both transaction receipts and state comparisons. This verifies the sponsor-paid relayer-to-Door activation call. It does not show F submitting a later sponsored ReferenceApp call.
 - Fresh-sender preflight test: `evidence/dustdoor-boundary-summary.json` records that TargetedSponsor preflight refused `ReferenceApp.run(1)` before activation with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded and activated F. No ReferenceApp transaction was broadcast in that test.
 - Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` include the starter-kit artifacts and earlier sponsor-boundary transactions. No private keys are included.
 

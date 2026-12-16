@@ -3,7 +3,7 @@
   "network": "Pharos Atlantic Testnet",
   "chainId": 688689,
   "door": "0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299",
-  "targetedSponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "targetedSponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
   "referenceCall": "ReferenceApp.run(1)",
   "freshWallet": "0x7c342c02AAfFFF4eA6243DB352fd7Ea763aeD0F6",
   "preflightBeforeActivation": {
