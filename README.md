@@ -147,13 +147,13 @@ forge test
 
 # Agent dry-run (no broadcast)
 cd agent && npm install
-PRIVATE_KEY_W=0x... BROADCAST=0 MAX_WORK_CALLS=3 node run.mjs
+PRIVATE_KEY_W=0x... BROADCAST=0 AGENT_WORK_BUDGET=3 node run.mjs
 ```
 
 Live run (one time, W cumulative under 0.0069 PROS):
 
 ```bash
-PRIVATE_KEY_W=0x... PRIVATE_KEY_AGENT=0x... BROADCAST=1 MAX_WORK_CALLS=3 node run.mjs
+PRIVATE_KEY_W=0x... PRIVATE_KEY_AGENT=0x... BROADCAST=1 AGENT_WORK_BUDGET=3 node run.mjs
 ```
 
 Latest live run (agent `0xd3f13d59...`):
@@ -161,7 +161,8 @@ Latest live run (agent `0xd3f13d59...`):
 - fund Door: `0xff7c083e8afe49fdc4fd80bd7dc4d989c8d02a583f7d66dda226845ad1da1283` (W paid `0.000021055 PROS`)
 - activate: `0x11509f2c10245b394353d42e2c4bfffc0bc4e8485beb3178a4b87cd6c21a9ee2` (TargetedSponsor paid)
 - work: `0xfa9d0656...`, `0x7daa7fd1...`, `0x5ea92dde...` (TargetedSponsor paid; agent balance stayed 1 wei)
-- stopped at `MAX_WORK_CALLS=3` because TargetedSponsor has no depleting per-sender quota (so draining "to zero" would look like farming)
+- agent work budget stopped at 3 successful TargetedSponsor work calls (TargetedSponsor has no depleting per-sender quota)
+- then a read-only ChallengeSponsor `checkPayment` for C shows `InsufficientBudget` with remaining 0; the page links the existing refusal `0xe12d77d9` and B control `0x2e750f6e`
 - W cumulative after run: `0.005136378 PROS` under `0.0069`
 
 Watch page:

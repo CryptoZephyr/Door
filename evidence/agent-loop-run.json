@@ -7,14 +7,16 @@
   "addresses": {
     "door": "0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299",
     "targetedSponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+    "challengeSponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
     "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
     "W": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
-    "agent": "0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448"
+    "agent": "0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448",
+    "quotaProbeSender": "0x45B3B40dCa07b9677DA002213e6b22f5d70CE235"
   },
   "notes": {
-    "targetedSponsorQuota": "TargetedSponsor has no remainingBudgetWei(address). Work loop uses eth_estimateGas preflight and MAX_WORK_CALLS=3.",
+    "targetedSponsorQuota": "TargetedSponsor has no remainingBudgetWei(address). AGENT_WORK_BUDGET is an agent work budget, not a sponsor quota.",
     "broadcast": true,
-    "maxWorkCalls": 3,
+    "agentWorkBudget": 3,
     "pageDataSource": "web/data/latest.json from this run log. Browser RPC is optional; the page does not sign."
   },
   "spend": {
@@ -59,10 +61,10 @@
       "remainingQuota": null
     },
     {
-      "step": "quota-check",
+      "step": "work-budget-check",
       "remainingQuota": null,
-      "note": "No per-sender TargetedSponsor quota to drain. Using MAX_WORK_CALLS cap.",
-      "maxWorkCalls": 3
+      "note": "TargetedSponsor has no per-sender quota. AGENT_WORK_BUDGET is the agent work budget only.",
+      "agentWorkBudget": 3
     },
     {
       "step": "work",
@@ -95,8 +97,27 @@
       "remainingQuota": null
     },
     {
+      "step": "out-of-quota-waiting",
+      "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "sender": "0x45B3B40dCa07b9677DA002213e6b22f5d70CE235",
+      "decision": 9,
+      "decisionName": "InsufficientBudget",
+      "reserveWei": "1000000000000000",
+      "remainingWei": "0",
+      "remainingBudgetWei": "0",
+      "remainingQuota": "0",
+      "onChainRefusalTx": "0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb",
+      "controlTx": "0x2e750f6e05c948946b956efdd06e02fe9a59532e6d4bee069c286d78311e3f09",
+      "note": "Read-only ChallengeSponsor checkPayment for C. No new transaction sent. Linked existing on-chain refusal and B control.",
+      "agentBalanceWei": "1"
+    },
+    {
       "step": "limit-hit-stopped",
-      "reason": "reached MAX_WORK_CALLS (TargetedSponsor has no depleting per-sender quota)",
+      "reason": "ChallengeSponsor quota exhausted for probe sender C (InsufficientBudget, remaining 0). Agent work budget is separate.",
+      "whoPaid": "n/a (read-only preflight)",
+      "txHash": "0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb",
+      "controlTx": "0x2e750f6e05c948946b956efdd06e02fe9a59532e6d4bee069c286d78311e3f09",
+      "remainingQuota": "0",
       "agentBalanceWei": "1",
       "relayer": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
       "wNewPros": 2.1055000000001e-05,
