@@ -63,13 +63,38 @@ The agent held 1 wei through every work call and paid for nothing. W's cumulativ
 
 ## Use Door in your dApp
 
-For a Pharos dApp that wants new users or agents to start sponsored, with no faucet step:
+The deployed Door above only accepts `activate` from W, and only the Door owner can change that with `setRelayer`. So another builder runs their own Door with their own relayer. That takes three steps, and none of them needs a package install beyond ethers v6.
 
-1. **Run a relayer.** Any address the Door owner sets with `setRelayer`. It calls `activate(user)` for wallets that have never been funded.
-2. **Allowlist Door on your sponsor.** The relayer's `activate` call is only free if your sponsor policy pays for calls to Door (TargetedSponsor lists Door as its `sponsoredTarget`).
-3. **Activate before the first call.** On a new wallet, call `activate` once, then send the user's first `0x53` transaction as normal.
-4. **Check `willPay` first.** Run the sponsor's `willPay` for the exact sender, target, calldata and fee envelope before broadcasting, and stop on a refusal instead of falling back to self-paid gas. `agent/run.mjs` shows both patterns.
-5. **Keep Door funded.** Each activation spends 1 wei. Top Door up with dust when its balance runs low.
+1. **Deploy your own Door.** `agent/deploy_door.js` deploys the committed `DustDoor` bytecode (solc 0.8.24, optimizer 200, Shanghai) with your relayer address. It is a dry run unless you set `BROADCAST=1`, and the deploy key only ever comes from an env var.
+
+```bash
+cd agent && npm install
+RELAYER=0xYourRelayer DEPLOYER_ADDRESS=0xYourDeployer node deploy_door.js   # dry run, prints the predicted address
+RELAYER=0xYourRelayer PRIVATE_KEY_DEPLOYER=0x... BROADCAST=1 node deploy_door.js
+```
+
+   A deploy costs about 427,000 gas, roughly 0.0043 PROS at 10 gwei, and the script refuses to send if the worst case is above `MAX_DEPLOY_COST_PROS` (default 0.01). It checks the receipt, the deployed bytecode and the `owner()` and `relayer()` values afterwards. `COMPILE=1` rebuilds the bytecode from `contracts/DustDoor.sol` instead of using `out/`. The relayer must be a wallet that already exists on chain, for example one that has held 1 wei once.
+
+2. **Make your sponsor pay for calls to your Door.** The relayer's `activate(user)` is only free if the sponsor approves a call to your Door address. On TargetedSponsor that means your Door has to be on its allowlist, so `sponsoredTarget(yourDoor)` returns your Door, and that is a request to the sponsor's operators with your verified source. With your own sponsor, make `willPay` approve calls to your Door with selector `0x1c5a9d9c`. The deploy script prints both lines with your address filled in.
+
+3. **Call `ensureActivated` before a user's first sponsored call.** Copy `agent/door.js` and `agent/sponsored_tx.js` into your project. The helper runs the `willPay` preflight and returns at once if the sender is already approved. It calls `activate` only when the node answers `SENDER_NOT_ACTIVATED` and the wallet is truly fresh, then preflights again. A wallet that already holds funds is never activated, because that revert would cost your sponsor gas.
+
+```js
+import { ethers } from 'ethers';
+import { ensureActivated, estimateSponsored, activateViaRelayer } from './door.js';
+
+const provider = new ethers.JsonRpcProvider(RPC_URL, 688689);
+const relayer = new ethers.Wallet(process.env.PRIVATE_KEY_RELAYER, provider);
+const firstCall = appIface.encodeFunctionData('run', [1n]);
+const r = await ensureActivated({
+  provider, door: DOOR, user: user.address,
+  preflight: () => estimateSponsored(provider, user.address, APP, firstCall, SPONSOR),
+  activate: (u) => activateViaRelayer({ provider, door: DOOR, sponsor: SPONSOR, relayer, user: u, broadcast: true }),
+});
+if (!r.ready) throw new Error(`not ready: ${r.reason}`); // then send the first 0x53 as normal
+```
+
+Keep your Door funded, since each activation spends 1 wei, and stop on a refusal instead of falling back to self-paid gas. `agent/run.mjs` uses this same helper, so the agent loop and your app share one code path. Run `npm test` in `agent/` for the offline tests. They use a local mock RPC and never touch a network or a key.
 
 ## Boundaries
 

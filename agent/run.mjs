@@ -13,15 +13,28 @@
  *   AGENT_WORK_BUDGET / MAX_WORK_CALLS - default 3 (agent work budget; TargetedSponsor has no per-sender quota)
  *   W_SPEND_CAP_PROS - default 0.0069 cumulative for W
  *   W_PRIOR_SPEND_PROS - default 0.005115323000000002
+ *   RUN_OUT_DIR     - optional; write run logs under this folder instead of agent/runs and web/data
+ *
+ * Activation goes through ensureActivated() in ./door.js, the same helper a dApp uses.
  */
 import { ethers } from 'ethers';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { signSponsoredTransaction } from './sponsored_tx.js';
+import {
+  DOOR_ABI,
+  SPONSOR_ABI,
+  REASON,
+  activateViaRelayer,
+  ensureActivated,
+  estimateSponsored,
+  sendSponsored,
+} from './door.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const RUNS = path.join(__dirname, 'runs');
+const OUT_DIR = process.env.RUN_OUT_DIR ? path.resolve(process.env.RUN_OUT_DIR) : null;
+const RUNS = OUT_DIR ? path.join(OUT_DIR, 'runs') : path.join(__dirname, 'runs');
+const WEB_DATA = OUT_DIR ? path.join(OUT_DIR, 'web-data') : path.join(__dirname, '..', 'web', 'data');
 
 const CFG = {
   rpcUrl: process.env.RPC_URL || 'https://atlantic.dplabs-internal.com',
@@ -45,16 +58,7 @@ const CFG = {
   wPriorSpendPros: Number(process.env.W_PRIOR_SPEND_PROS || '0.005115323000000002'),
 };
 
-const doorAbi = [
-  'function activate(address user)',
-  'function relayer() view returns (address)',
-  'function activated(address) view returns (bool)',
-];
 const appIface = new ethers.Interface(['function run(uint256 input)']);
-const sponsorAbi = [
-  'function sponsoredTarget(address) view returns (address)',
-  'function willPay((uint256 chainId, address sender, uint64 nonce, uint64 gasLimit, uint256 maxFeePerGas, uint256 effectivePriorityFeePerGas, (address to, uint256 value, bytes data)[] calls, bytes payerData) ctx) returns (bool)',
-];
 
 function jsonSafe(value) {
   return JSON.parse(
@@ -68,82 +72,10 @@ function logLine(run, row) {
   console.log(JSON.stringify(safe));
 }
 
-async function waitReceipt(provider, hash, timeoutMs = 120000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    const r = await provider.getTransactionReceipt(hash);
-    if (r) return r;
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  throw new Error(`timeout waiting for ${hash}`);
-}
-
 async function feeFields(provider) {
   const maxFeePerGas = 10_000_000_000n;
   const maxPriorityFeePerGas = 0n;
   return { maxFeePerGas, maxPriorityFeePerGas };
-}
-
-async function estimateSponsored(provider, from, to, data, payer, gasLimitHint = 100000n) {
-  try {
-    const est = await provider.send('eth_estimateGas', [
-      {
-        from,
-        to,
-        data,
-        value: '0x0',
-        payer,
-        payerData: '0x',
-        maxFeePerGas: '0x2540be400',
-        maxPriorityFeePerGas: '0x0',
-        type: '0x53',
-      },
-    ]);
-    return { ok: true, approved: true, estimatedGas: BigInt(est).toString() };
-  } catch (e) {
-    const msg = e.shortMessage || e.message || String(e);
-    const reason = /SENDER_NOT_ACTIVATED/i.test(msg)
-      ? 'SENDER_NOT_ACTIVATED'
-      : /quota|budget|InsufficientBudget/i.test(msg)
-        ? 'QUOTA'
-        : 'ESTIMATE_REJECTED';
-    return { ok: false, approved: false, error: msg, reason };
-  }
-}
-
-async function willPay(provider, sponsor, ctx, stateOverrides = null) {
-  const i = new ethers.Interface(sponsorAbi);
-  const data = i.encodeFunctionData('willPay', [ctx]);
-  const tx = {
-    to: sponsor,
-    from: ctx.sender,
-    data,
-    gasPrice: '0x3b9aca00',
-  };
-  try {
-    const raw = stateOverrides
-      ? await provider.send('eth_call', [tx, 'latest', stateOverrides])
-      : await provider.call({ ...tx, gasPrice: 1_000_000_000n });
-    return { ok: true, approved: i.decodeFunctionResult('willPay', raw)[0] === true };
-  } catch (e) {
-    return { ok: false, approved: false, error: e.shortMessage || e.message };
-  }
-}
-
-async function sendType2(wallet, tx) {
-  const sent = await wallet.sendTransaction(tx);
-  const receipt = await sent.wait();
-  return { hash: sent.hash, receipt };
-}
-
-async function sendSponsored(provider, wallet, fields) {
-  const signed = signSponsoredTransaction(wallet, fields);
-  if (!CFG.broadcast) {
-    return { hash: signed.hash, receipt: null, raw: signed.raw, dryRun: true };
-  }
-  const hash = await provider.send('eth_sendRawTransaction', [signed.raw]);
-  const receipt = await waitReceipt(provider, hash);
-  return { hash, receipt, dryRun: false };
 }
 
 async function main() {
@@ -158,7 +90,7 @@ async function main() {
       ? new ethers.Wallet(process.env.PRIVATE_KEY_AGENT, provider)
       : ethers.Wallet.createRandom().connect(provider);
 
-  const door = new ethers.Contract(CFG.door, doorAbi, provider);
+  const door = new ethers.Contract(CFG.door, DOOR_ABI, provider);
   const run = {
     startedAt: new Date().toISOString(),
     network: { chainId: Number(CFG.chainId), rpcUrl: CFG.rpcUrl },
@@ -189,7 +121,7 @@ async function main() {
   const activated = await door.activated(agent.address);
   const doorBal = await provider.getBalance(CFG.door);
   const relayer = await door.relayer();
-  const sponsored = await new ethers.Contract(CFG.targetedSponsor, sponsorAbi, provider).sponsoredTarget(
+  const sponsored = await new ethers.Contract(CFG.targetedSponsor, SPONSOR_ABI, provider).sponsoredTarget(
     CFG.door
   );
 
@@ -205,8 +137,8 @@ async function main() {
     generatedAgentKey: !process.env.PRIVATE_KEY_AGENT,
   });
 
-  const needsActivation = !(agentBal !== 0n || agentNonce !== 0 || activated);
-  if (!needsActivation) {
+  const startsFresh = !(agentBal !== 0n || agentNonce !== 0 || activated);
+  if (!startsFresh) {
     if (!(process.env.ALLOW_EXISTING_AGENT === '1' && activated && agentBal >= 1n)) {
       throw new Error('agent must start fresh: balance 0, nonce 0, not activated');
     }
@@ -222,95 +154,41 @@ async function main() {
     throw new Error('Door is not TargetedSponsor.sponsoredTarget');
   }
 
-  // Cap check for W funding step
+  // Activation: preflight the agent's first call, activate only on SENDER_NOT_ACTIVATED, preflight again.
   const fundMaxPros = 0.00035; // gasLimit 35k * 10 gwei
-  if (needsActivation && CFG.wPriorSpendPros + fundMaxPros > CFG.wSpendCapPros) {
-    throw new Error('W spend cap would be exceeded by Door funding');
-  }
-
-  if (needsActivation) {
-  // Ensure Door has 1 wei
-  if (doorBal < 1n) {
-    const fees = await feeFields(provider);
-    const txReq = {
-      to: CFG.door,
-      value: 1n,
-      gasLimit: 35_000n,
-      ...fees,
-      type: 2,
-    };
-    if (!CFG.broadcast) {
-      logLine(run, { step: 'fund-door', dryRun: true, planned: txReq });
-    } else {
-      const before = await provider.getBalance(w.address);
-      const { hash, receipt } = await sendType2(w, txReq);
-      const after = await provider.getBalance(w.address);
-      const spent = Number(ethers.formatEther(before - after));
-      run.spend.wNewPros += spent;
-      logLine(run, {
-        step: 'fund-door',
-        txHash: hash,
-        block: receipt.blockNumber,
-        status: receipt.status,
-        whoPaid: w.address,
-        agentBalanceWei: (await provider.getBalance(agent.address)).toString(),
-        wSpentPros: spent,
+  const firstCall = appIface.encodeFunctionData('run', [1n]);
+  const readiness = await ensureActivated({
+    provider,
+    door: CFG.door,
+    user: agent.address,
+    preflight: () =>
+      estimateSponsored(provider, agent.address, CFG.referenceApp, firstCall, CFG.targetedSponsor),
+    activate: async (user) => {
+      if (CFG.wPriorSpendPros + fundMaxPros > CFG.wSpendCapPros) {
+        throw new Error('W spend cap would be exceeded by Door funding');
+      }
+      const result = await activateViaRelayer({
+        provider,
+        chainId: CFG.chainId,
+        door: CFG.door,
+        sponsor: CFG.targetedSponsor,
+        relayer: w,
+        user,
+        broadcast: CFG.broadcast,
+        log: (row) => logLine(run, row),
       });
-    }
+      run.spend.wNewPros += result.fundSpentPros;
+      return result;
+    },
+    log: (row) => logLine(run, row),
+  });
+  if (
+    !readiness.ready &&
+    !readiness.dryRun &&
+    [REASON.SENDER_NOT_ACTIVATED, REASON.NOT_FRESH].includes(readiness.reason)
+  ) {
+    throw new Error(`agent is not ready for sponsored calls: ${readiness.reason}`);
   }
-
-  // Activate agent via sponsored Door.activate
-  {
-    const fees = await feeFields(provider);
-    const data = door.interface.encodeFunctionData('activate', [agent.address]);
-    const nonce = await provider.getTransactionCount(w.address);
-    const gasLimit = 140_000n;
-    const ctx = {
-      chainId: CFG.chainId,
-      sender: w.address,
-      nonce: BigInt(nonce),
-      gasLimit,
-      maxFeePerGas: fees.maxFeePerGas,
-      effectivePriorityFeePerGas: fees.maxPriorityFeePerGas,
-      calls: [{ to: CFG.door, value: 0n, data }],
-      payerData: '0x',
-    };
-    const preview = await willPay(provider, CFG.targetedSponsor, ctx, {
-      [CFG.door]: { balance: '0x1' },
-    });
-    logLine(run, { step: 'activate-preflight', ...preview });
-    if (!preview.approved) throw new Error('willPay false for Door.activate');
-
-    const result = await sendSponsored(provider, w, {
-      chainId: CFG.chainId,
-      nonce: BigInt(nonce),
-      maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
-      maxFeePerGas: fees.maxFeePerGas,
-      gasLimit,
-      to: CFG.door,
-      value: 0n,
-      data,
-      payer: CFG.targetedSponsor,
-      payerData: '0x',
-      accessList: [],
-    });
-    if (CFG.broadcast) {
-      logLine(run, {
-        step: 'activate',
-        txHash: result.hash,
-        block: result.receipt.blockNumber,
-        status: result.receipt.status,
-        whoPaid: CFG.targetedSponsor,
-        agentBalanceWei: (await provider.getBalance(agent.address)).toString(),
-        remainingQuota: null,
-      });
-      if (result.receipt.status !== 1) throw new Error('activate failed');
-      if ((await provider.getBalance(agent.address)) !== 1n) throw new Error('agent not funded with 1 wei');
-    } else {
-      logLine(run, { step: 'activate', dryRun: true, txHash: result.hash });
-    }
-  }
-  } // end needsActivation
 
   // Agent work-budget guard (not a sponsor quota)
   if (CFG.maxWorkCalls > 10) {
@@ -359,7 +237,7 @@ async function main() {
       payer: CFG.targetedSponsor,
       payerData: '0x',
       accessList: [],
-    });
+    }, { broadcast: CFG.broadcast });
     if (!CFG.broadcast) {
       logLine(run, { step: 'work', index: i, dryRun: true, txHash: result.hash, whoPaid: CFG.targetedSponsor });
       continue;
@@ -463,8 +341,8 @@ async function main() {
   await writeFile(outPath, text);
   await writeFile(latest, text);
   // web-facing copy
-  await mkdir(path.join(__dirname, '..', 'web', 'data'), { recursive: true });
-  await writeFile(path.join(__dirname, '..', 'web', 'data', 'latest.json'), text);
+  await mkdir(WEB_DATA, { recursive: true });
+  await writeFile(path.join(WEB_DATA, 'latest.json'), text);
   console.log(JSON.stringify({ saved: outPath, latest, agent: agent.address, broadcast: CFG.broadcast }, null, 2));
 }
 
