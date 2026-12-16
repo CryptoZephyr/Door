@@ -60,6 +60,16 @@ Hashes below are from the Dec 13 Atlantic Dust Door spikes. Each link opens the 
 | Replacement activation D | [0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123](https://atlantic.pharosscan.xyz/tx/0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123) | success, 92,520 gas |
 | Replacement activation E | [0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789](https://atlantic.pharosscan.xyz/tx/0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789) | success, 109,632 gas |
 
+## Dec 14 F3 follow-up
+
+| Purpose | Transaction | Result |
+| --- | --- | --- |
+| Sponsored `run(0)` revert, F3 | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
+| F3 sponsored `run(0)` revert | [0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32](https://atlantic.pharosscan.xyz/tx/0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32) | type `0x53`, reverted, 36,542 gas |
+| Activate F3 | [0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4](https://atlantic.pharosscan.xyz/tx/0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4) | success, 109,632 gas |
+
+## Limits and status
+
 - This is a spike contract, not production-ready or audited.
 - It pays exactly 1 wei per address and only checks that the address is currently unfunded and has no code. It does not establish Sybil resistance.
 - `bucketUsed` is split across eight modulo buckets. The first activation in a previously unused bucket costs about 109.6k gas. Subsequent activations in an already warm bucket can cost about 92.5k gas.
