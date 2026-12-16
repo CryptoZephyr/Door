@@ -21,14 +21,15 @@
 | `02-revert-and-ledger-forensics/aDirectWillPayStep` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000029938 PROS` | Sender (0x29879768DE8D00EFFBEDF60bA681779434d5f798) | [0x9e301b1bf2...](https://atlantic.pharosscan.xyz/tx/0x9e301b1bf27fcb6a02631229c32cd7824f665b9e7be3abcb12489f70ec336c2d) |
 | `dust-door-unactivated-sender-1wei-fund` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000021055 PROS` | Sender (W) | [0xd8a7040ccf9154f791a01666a718946d6a38bf4d759e9fb45171d3886c30d4cb](https://atlantic.pharosscan.xyz/tx/0xd8a7040ccf9154f791a01666a718946d6a38bf4d759e9fb45171d3886c30d4cb) |
 | `dust-door-activate-fresh` | `0x2` | SUCCESS (0x1) | `0x29879768...` | `0.000092532 PROS` | Sender (W) | [0x9fb87d0e60f5...](https://atlantic.pharosscan.xyz/tx/0x9fb87d0e60f5ef0201ac66ef95917f6e9f2e023a6f04a6b6bf032b2e485353a0) |
+| `challenge-quota-boundary-c` | `0x53` | REVERTED (0x0) | `0x45B3B40d...` | `0.000028612 PROS` | Sender (0x45B3B40dCa07b9677DA002213e6b22f5d70CE235) | [0xe12d77d990...](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb) |
 
 ## Boundaries
 
-- Boundary 1: the only evidence for a zero-quota ChallengeSponsor decision on this transaction is a read-only preflight for C showing `InsufficientBudget` and 0 remaining quota. The `cSpoofAttempt` receipt itself does not establish a quota refusal, and is not counted as an on-chain quota boundary.
-- Boundary 2: a fresh wallet was refused with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded Door with 1 wei and activated it (`0xd8a7040c...`, `0x9fb87d0e...`). No sponsored `ReferenceApp` call was broadcast.
+- Boundary 1 (on-chain quota): zero-quota sender C called `ReferenceApp.run(1)` through ChallengeSponsor with value 0 and empty payerData. Preflight returned `InsufficientBudget` with 0 remaining. The included tx `0xe12d77d990...` at block `34,799,812` is type `0x53`, status 0, gasUsed 28,612; C paid `0.000028612 PROS`. At that block, `ChallengeSponsor.checkPayment` returns decision `InsufficientBudget` (9) with remainingWei 0, and `remainingBudgetWei(C)` stayed 0 before, at, and after the block. See [`challenge-quota-boundary-c.json`](challenge-quota-boundary-c.json).
+- Boundary 2 (preflight activation gate): a fresh wallet was refused with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded Door with 1 wei and activated it (`0xd8a7040c...`, `0x9fb87d0e...`). No sponsored `ReferenceApp` call was broadcast.
 - Control: B's successful sponsored request, paid by ChallengeSponsor `0.000034266 PROS` (`0x2e750f6e...`).
 
-The supported boundary claim is the preflight refusal followed by preflight approval after Door activation. The `cSpoofAttempt` receipt is retained as a reverted caller/payer-data isolation probe, not proof of a quota boundary.
+The historical `cSpoofAttempt` receipt remains a reverted caller/payer-data isolation probe and is not counted as a quota boundary.
 
 ## Fresh Unactivated Sender Boundary
 

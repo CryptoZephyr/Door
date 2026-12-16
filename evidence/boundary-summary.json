@@ -2,7 +2,7 @@
   "generatedAt": "2026-12-14T08:27:07.893Z",
   "chainId": 688689,
   "secretScanPassed": true,
-  "confirmedTransactionCount": 11,
+  "confirmedTransactionCount": 12,
   "transactions": [
     {
       "label": "warmup-1-valid-sponsored-tx",
@@ -411,6 +411,54 @@
       "sponsorLogs": [],
       "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise).",
       "label": "02-revert-and-ledger-forensics/aDirectWillPayStep"
+    },
+    {
+      "found": true,
+      "txHash": "0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb",
+      "blockNumber": "34799812",
+      "transactionIndex": 0,
+      "type": "0x53",
+      "status": "REVERTED (0x0)",
+      "statusRaw": 0,
+      "sender": "0x45B3B40dCa07b9677DA002213e6b22f5d70CE235",
+      "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "gasLimit": "100000",
+      "gasUsed": "28612",
+      "effectiveGasPriceGwei": "1.0",
+      "upfrontBudgetWei": "1000000000000000",
+      "upfrontBudgetPros": "0.001",
+      "actualGasFeeWei": "28612000000000",
+      "actualGasFeePros": "0.000028612",
+      "senderDeltaWei": "-28612000000000",
+      "senderDeltaPros": "-0.000028612",
+      "senderDeltaSource": "pre_post_snapshot",
+      "feeBearer": "Sender (0x45B3B40dCa07b9677DA002213e6b22f5d70CE235)",
+      "classification": "SPONSOR_DECLINED_AT_EXECUTION",
+      "sponsorApproved": false,
+      "sponsorDecisionSource": "checkPayment_InsufficientBudget_at_mined_block",
+      "sponsorLogs": [],
+      "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise).",
+      "label": "challenge-quota-boundary-c",
+      "quotaBoundaryClaim": true,
+      "policyPreview": {
+        "decision": "InsufficientBudget",
+        "approved": false,
+        "reserveWei": "1000000000000000",
+        "remainingWei": "0"
+      },
+      "onChainPolicyAtBlock": {
+        "blockNumber": 34799812,
+        "checkPaymentDecision": 9,
+        "checkPaymentDecisionName": "InsufficientBudget",
+        "reserveWei": "1000000000000000",
+        "remainingWei": "0",
+        "remainingBudgetWeiBefore": "0",
+        "remainingBudgetWeiAt": "0",
+        "remainingBudgetWeiAfter": "0"
+      },
+      "interpretation": "Clean ChallengeSponsor call from zero-quota sender C to ReferenceApp.run(1) with value 0 and empty payerData. Preflight and checkPayment at the mined block both return InsufficientBudget with remainingWei 0. Included type 0x53 status 0; C paid gas; quota stayed 0; no approval logs. This is an on-chain quota boundary."
     }
   ]
 }
