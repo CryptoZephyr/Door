@@ -44,9 +44,9 @@ sequenceDiagram
 4. **Work.** Signs sponsored `0x53` calls until its own work budget (`AGENT_WORK_BUDGET`, default 3) is spent. TargetedSponsor has no per-wallet quota, so this cap is the agent's own.
 5. **Quota refusal.** A read-only ChallengeSponsor `checkPayment` for wallet C (0 quota) returns `InsufficientBudget`, and the agent stops cleanly instead of paying gas itself.
 
-### Live run, Dec 16 2026
+### Live runs, Dec 16 2026
 
-Agent [`0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448`](https://atlantic.pharosscan.xyz/address/0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448).
+First run (old helper). Agent [`0xd3f13d59...`](https://atlantic.pharosscan.xyz/address/0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448).
 
 | Step | Transaction | Gas paid by |
 | --- | --- | --- |
@@ -55,9 +55,23 @@ Agent [`0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448`](https://atlantic.pharosscan
 | Work 1 | [`0xfa9d0656...`](https://atlantic.pharosscan.xyz/tx/0xfa9d06569a4fa9ca259e0187f69e7438b73fe1881ab2803509774110df7bcfd7) | TargetedSponsor |
 | Work 2 | [`0x7daa7fd1...`](https://atlantic.pharosscan.xyz/tx/0x7daa7fd1d4cf434f293568cabc0c587dc6f1f5b19695613866188c14b6b9fab2) | TargetedSponsor |
 | Work 3 | [`0x5ea92dde...`](https://atlantic.pharosscan.xyz/tx/0x5ea92ddee5825132d687ea5be393a3efe6c169cd5c4d1f1751aa276aa222308d) | TargetedSponsor |
+| Quota refusal (linked) | [`0xe12d77d9...`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb) | Sender C, earlier refused tx; quota probe read-only |
+
+The first run's agent held 1 wei through every work call and paid for nothing. W's cumulative spend across all testing was `0.005136378 PROS`, and Door's relayer is still W. Log: `evidence/agent-loop-run-2026-12-16.json`.
+
+Rerun after the state-based activation fix. Agent [`0x79D83AD9...`](https://atlantic.pharosscan.xyz/address/0x79D83AD98317e93C2Ae3195fd6EF64ED042cDa85).
+
+| Step | Transaction | Gas paid by |
+| --- | --- | --- |
+| Submit before activation | [`0xce57f970...`](https://atlantic.pharosscan.xyz/tx/0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64) | refused `SENDER_NOT_ACTIVATED`; nothing mined. The identical signed tx was then mined as Work 1 |
+| Top up Door | [`0xc5474cc8...`](https://atlantic.pharosscan.xyz/tx/0xc5474cc8270a8d8b9335702b15551b1c4bd3f4793875ec3aab2f777d420dbbcc) | W, `0.000021055 PROS` |
+| Activate agent | [`0x7962ebd6...`](https://atlantic.pharosscan.xyz/tx/0x7962ebd6af19aca3b00f54c79de5e19ba3d279c05889f37581f66e25c1482228) | TargetedSponsor; W signed as relayer |
+| Work 1 | [`0xce57f970...`](https://atlantic.pharosscan.xyz/tx/0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64) | TargetedSponsor |
+| Work 2 | [`0x6e916d5a...`](https://atlantic.pharosscan.xyz/tx/0x6e916d5a9140ccc1b084dd4edd7d802dad0aa5edcca206f03a9c054550981b4d) | TargetedSponsor |
+| Work 3 | [`0x90a8b70e...`](https://atlantic.pharosscan.xyz/tx/0x90a8b70e8f2dcbf18471e607ecdd6b96fb60ee35f3a4f063a5103f17037e8e31) | TargetedSponsor |
 | Quota refusal (linked) | [`0xe12d77d9...`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb) | Sender C, earlier refused tx; rechecked read-only in this run |
 
-The agent held 1 wei through every work call and paid for nothing. W's cumulative spend across all testing is `0.005136378 PROS`, and Door's relayer is still W. Log: `evidence/agent-loop-run.json` (same data as `web/data/latest.json`).
+The rerun agent held 1 wei through every work call and paid for nothing. W's cumulative spend across all testing is `0.005157433 PROS`. The submit-before-activation row is the refusal the fix is for: the fresh wallet was rejected before activation, the same signed tx was later mined as Work 1, and the agent nonce stayed at 3 with no probe nonce. Logs: `evidence/agent-loop-run.json` (same data as `web/data/latest.json`); the Dec 16 first run is preserved at `evidence/agent-loop-run-2026-12-16.json` and `web/data/run-2026-12-16.json`.
 
 ![The Door watch page on desktop](docs/screenshots/watch-desktop.png)
 
@@ -248,7 +262,28 @@ Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the Pharo
 | F3 sponsored `run(0)` revert | [0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32](https://atlantic.pharosscan.xyz/tx/0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32) | type `0x53`, reverted, 36,542 gas |
 | Activate F3 | [0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4](https://atlantic.pharosscan.xyz/tx/0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4) | success, 109,632 gas |
 
-</details>
+### Dec 16 first run
+
+| Purpose | Transaction | Result |
+| --- | --- | --- |
+| Top up Door | [0xff7c083e8afe49fdc4fd80bd7dc4d989c8d02a583f7d66dda226845ad1da1283](https://atlantic.pharosscan.xyz/tx/0xff7c083e8afe49fdc4fd80bd7dc4d989c8d02a583f7d66dda226845ad1da1283) | success, W paid `0.000021055 PROS` |
+| Activate old agent | [0x11509f2c10245b394353d42e2c4bfffc0bc4e8485beb3178a4b87cd6c21a9ee2](https://atlantic.pharosscan.xyz/tx/0x11509f2c10245b394353d42e2c4bfffc0bc4e8485beb3178a4b87cd6c21a9ee2) | type `0x53`, success, TargetedSponsor paid |
+| Work 1 | [0xfa9d06569a4fa9ca259e0187f69e7438b73fe1881ab2803509774110df7bcfd7](https://atlantic.pharosscan.xyz/tx/0xfa9d06569a4fa9ca259e0187f69e7438b73fe1881ab2803509774110df7bcfd7) | success, TargetedSponsor paid |
+| Work 2 | [0x7daa7fd1d4cf434f293568cabc0c587dc6f1f5b19695613866188c14b6b9fab2](https://atlantic.pharosscan.xyz/tx/0x7daa7fd1d4cf434f293568cabc0c587dc6f1f5b19695613866188c14b6b9fab2) | success, TargetedSponsor paid |
+| Work 3 | [0x5ea92ddee5825132d687ea5be393a3efe6c169cd5c4d1f1751aa276aa222308d](https://atlantic.pharosscan.xyz/tx/0x5ea92ddee5825132d687ea5be393a3efe6c169cd5c4d1f1751aa276aa222308d) | success, TargetedSponsor paid |
+
+### Dec 16 agent-loop rerun
+
+| Purpose | Transaction | Result |
+| --- | --- | --- |
+| Fund Door for a fresh agent | [0xc5474cc8270a8d8b9335702b15551b1c4bd3f4793875ec3aab2f777d420dbbcc](https://atlantic.pharosscan.xyz/tx/0xc5474cc8270a8d8b9335702b15551b1c4bd3f4793875ec3aab2f777d420dbbcc) | success, 21,055 gas, W paid `0.000021055 PROS` |
+| Submit before activation (refused) | [0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64](https://atlantic.pharosscan.xyz/tx/0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64) | refused `SENDER_NOT_ACTIVATED`, nothing mined; the identical signed tx was later mined as Work 1 |
+| Activate fresh agent | [0x7962ebd6af19aca3b00f54c79de5e19ba3d279c05889f37581f66e25c1482228](https://atlantic.pharosscan.xyz/tx/0x7962ebd6af19aca3b00f54c79de5e19ba3d279c05889f37581f66e25c1482228) | type `0x53`, success, 107,594 gas, TargetedSponsor paid, W signed as relayer |
+| Work 1 | [0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64](https://atlantic.pharosscan.xyz/tx/0xce57f970e97decaced67da0d61c6ce63a047a5c836407346aaeb851849889c64) | type `0x53`, success, 36,575 gas, TargetedSponsor paid |
+| Work 2 | [0x6e916d5a9140ccc1b084dd4edd7d802dad0aa5edcca206f03a9c054550981b4d](https://atlantic.pharosscan.xyz/tx/0x6e916d5a9140ccc1b084dd4edd7d802dad0aa5edcca206f03a9c054550981b4d) | type `0x53`, success, 36,575 gas, TargetedSponsor paid |
+| Work 3 | [0x90a8b70e8f2dcbf18471e607ecdd6b96fb60ee35f3a4f063a5103f17037e8e31](https://atlantic.pharosscan.xyz/tx/0x90a8b70e8f2dcbf18471e607ecdd6b96fb60ee35f3a4f063a5103f17037e8e31) | type `0x53`, success, 36,575 gas, TargetedSponsor paid |
+
+The Dec 16 first run used the old helper. The rerun's submit-before-activation tx `0xce57f970...` was refused before activation, and its identical signed copy was later mined as Work 1, so that hash appears twice. The activate was signed by W as relayer and paid by TargetedSponsor; W's balance moved only on the fund-door. The rerun agent nonce is 3 and its balance is 1 wei.
 
 ## License
 
