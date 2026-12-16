@@ -2,7 +2,7 @@
 
 Dust Door is an Atlantic testnet spike that gives a fresh wallet 1 wei so it can submit its first sponsored `0x53` transaction. A relayer calls `Door.activate(user)`. The contract sends 1 wei once to each eligible address. The address then signs its own sponsored transaction through a sponsor.
 
-The deployed contract proved that a contract-funded 1-wei account could send a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. The contract itself is a spike, not a production faucet.
+The deployed contract proved that a contract-funded 1-wei account could send a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A later test also verified that TargetedSponsor can pay for the relayer's `Door.activate(F)` call. The contract itself is a spike, not a production faucet.
 
 ## How it works
 
@@ -60,16 +60,6 @@ Hashes below are from the Dec 13 Atlantic Dust Door spikes. Each link opens the 
 | Replacement activation D | [0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123](https://atlantic.pharosscan.xyz/tx/0x5df277f01f5d91c51621e21047ecbfc47ff4b25c1bfa43da95bef1214801e123) | success, 92,520 gas |
 | Replacement activation E | [0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789](https://atlantic.pharosscan.xyz/tx/0x329442dc26cb7c0a164a9cdcdb25b2e6a29ab64aa45d74213fd6d9dc90adc789) | success, 109,632 gas |
 
-## Dec 14 F3 follow-up
-
-| Purpose | Transaction | Result |
-| --- | --- | --- |
-| Sponsored `run(0)` revert, F3 | [0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf](https://atlantic.pharosscan.xyz/tx/0x9c41109be791fe7a5a40d8786606a8d55258e3bc52c68e29f043aa0ef7739faf) | type `0x53`, reverted, 36,542 gas |
-| F3 sponsored `run(0)` revert | [0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32](https://atlantic.pharosscan.xyz/tx/0xef8a1c7ccc2668100bf98101cc4a2c97402219401d9abfa515316e452538de32) | type `0x53`, reverted, 36,542 gas |
-| Activate F3 | [0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4](https://atlantic.pharosscan.xyz/tx/0xd034e301396e4eadd0193844e36b7d1a47841b0e33d7f4d436db52e005c44db4) | success, 109,632 gas |
-
-## Limits and status
-
 - This is a spike contract, not production-ready or audited.
 - It pays exactly 1 wei per address and only checks that the address is currently unfunded and has no code. It does not establish Sybil resistance.
 - `bucketUsed` is split across eight modulo buckets. The first activation in a previously unused bucket costs about 109.6k gas. Subsequent activations in an already warm bucket can cost about 92.5k gas.
@@ -92,7 +82,9 @@ The script compiles with the optimizer enabled, runs 200, and EVM shanghai, then
 ## Verification and proof pack
 
 - Pharos verification: pharosscan shows Contract Source Code Verified (Exact Match) for DustDoor at https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code, compiler v0.8.24+commit.e11b9ed9, optimizer 200, shanghai. The local rebuild also matches the deployed runtime byte-for-byte (1409 bytes).
-- Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` were generated with the kit's `./lab proof-pack`. They cover 11 confirmed sponsor-boundary transactions with fees and explorer links, plus the two fresh-sender boundary transactions in `evidence/dustdoor-boundary-summary.json`. That boundary shows a sponsored `ReferenceApp.run(1)` from a fresh wallet being refused with `SENDER_NOT_ACTIVATED` before activation and approved by the same preflight after W funded and activated it. The evidence files include the wallet B control and the challenge 01/02 artifacts. No private keys are included.
+- TargetedSponsor call test: the sponsor's read-only `willPay` preview approved `Door.activate(F)` and a successful `0x53` transaction activated the fresh F wallet. W signed and consumed the nonce, but W's balance did not change; TargetedSponsor paid 0.000107594 PROS in gas. See `evidence/targeted-sponsor-door-activation.json` for both transaction receipts and state comparisons. This verifies the sponsor-paid relayer-to-Door activation call. It does not show F submitting a later sponsored ReferenceApp call.
+- Fresh-sender preflight test: `evidence/dustdoor-boundary-summary.json` records that TargetedSponsor preflight refused `ReferenceApp.run(1)` before activation with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded and activated F. No ReferenceApp transaction was broadcast in that test.
+- Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` include the starter-kit artifacts and earlier sponsor-boundary transactions. No private keys are included.
 
 ## License
 
