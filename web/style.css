@@ -79,7 +79,7 @@ h1 em { font-style: italic; color: var(--dust); }
 .ledger { padding: 2.4rem 0 1rem; }
 .ledger-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.2rem; }
 h2 { font: 500 1.4rem/1.2 var(--serif); margin: 0; }
-.ledger-head p { margin: 0; font: 0.78rem/1.4 var(--mono); }
+.ledger-head p { margin: 0; font: 0.78rem/1.4 var(--mono); min-width: 0; overflow-wrap: anywhere; }
 
 .steps { list-style: none; margin: 0; padding: 0; position: relative; }
 .steps::before {
