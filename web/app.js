@@ -82,8 +82,24 @@ function describe(row, ctx) {
         facts: [['balance', `${esc(row.agentBalanceWei)} wei`], ['relayer still', esc(who(row.relayer))], ['W total spend', `${Number(row.wCumulativePros).toFixed(6)} PROS`]],
       };
     default:
-      return { cls: 'work', tag: row.step, title: esc(row.step), body: '', facts: [['tx', txLink(row.txHash)]] };
+      return { cls: 'work', tag: row.step, title: 'Step', body: '', facts: [['tx', txLink(row.txHash)]] };
   }
+}
+
+function payer(row, a) {
+  const paid = lower(row.whoPaid);
+  const isTx = row.txHash && paid && paid.startsWith('0x');
+  if (!isTx) {
+    return `<div class="payer none" aria-label="No transaction in this step"><span class="w">W <em>-</em></span><span class="s">Sponsor <em>-</em></span><span class="a">Agent <em>0</em></span></div><div class="payer-note">no tx in this step</div>`;
+  }
+  const w = paid === lower(a.W);
+  const sp = paid === lower(a.targetedSponsor) || paid === lower(a.challengeSponsor);
+  const fee = row.wSpentPros ? `${Number(row.wSpentPros).toFixed(6)}` : 'paid';
+  return `<div class="payer" aria-label="Gas for this tx was paid by ${w ? 'W' : sp ? 'the sponsor' : 'another wallet'}">
+    <span class="w${w ? ' paid' : ''}">W <em>${w ? fee : '0'}</em></span>
+    <span class="s${sp ? ' paid' : ''}">Sponsor <em>${sp ? 'paid' : '0'}</em></span>
+    <span class="a">Agent <em>0</em></span>
+  </div>${w && row.wSpentPros ? '<div class="payer-note">W fee in PROS</div>' : ''}`;
 }
 
 function pair(row) {
@@ -102,25 +118,36 @@ function render(run) {
   const works = steps.filter((s) => s.step === 'work' && s.status === 1);
   const sponsorPaid = steps.filter((s) => s.txHash && lower(s.whoPaid) === lower(a.targetedSponsor)).length;
 
-  document.getElementById('tally').innerHTML = [
-    ['0', 'PROS at birth'],
-    ['1 wei', 'from Door'],
-    [String(works.length), 'sponsored work calls'],
-    [String(sponsorPaid), 'txs the sponsor paid for'],
-  ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const snap = steps.find((s) => s.step === 'snapshot') || {};
+  const act = steps.find((s) => s.step === 'activate') || {};
+  const agentPaid = steps.filter((s) => s.txHash && lower(s.whoPaid) === lower(a.agent)).length;
+  const birthPros = snap.agentBalanceWei !== undefined ? String(Number(snap.agentBalanceWei) / 1e18) : 'n/a';
+  const tally = document.getElementById('tally');
+  tally.removeAttribute('aria-busy');
+  tally.innerHTML = [
+    [birthPros, 'PROS at birth', 'zero'],
+    [act.agentBalanceWei !== undefined ? `${act.agentBalanceWei} wei` : 'n/a', 'from Door', ''],
+    [String(works.length), 'sponsored work calls', ''],
+    [String(sponsorPaid), 'txs the sponsor paid for', ''],
+    [String(agentPaid), 'txs the agent paid for', 'zero'],
+  ].map(([b, s, c]) => `<div class="${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 
   document.getElementById('started').textContent = run.startedAt
     ? `run started ${new Date(run.startedAt).toISOString().replace('T', ' ').slice(0, 16)} UTC${run.notes?.broadcast ? ', live' : ', dry run'}`
     : '';
 
-  document.getElementById('steps').innerHTML = steps.map((row, i) => {
+  const list = document.getElementById('steps');
+  list.removeAttribute('aria-busy');
+  list.innerHTML = steps.map((row, i) => {
     const d = describe(row, { who, budget });
+    const strip = payer(row, a);
     return `<li class="step ${d.cls}">
       <span class="dot">${i + 1}</span>
       <article class="card">
         <div class="card-top"><span class="tag">${esc(d.tag)}</span><h3>${d.title}</h3></div>
         ${d.body ? `<p>${d.body}</p>` : ''}
         ${facts(d.facts)}
+        ${strip}
         ${d.extra || ''}
       </article>
     </li>`;
@@ -139,10 +166,26 @@ function render(run) {
     .join('');
 }
 
-try {
-  const res = await fetch('./data/latest.json', { cache: 'no-store' });
-  if (!res.ok) throw new Error(`could not load the run log (${res.status})`);
-  render(await res.json());
-} catch (err) {
-  document.getElementById('steps').innerHTML = `<li class="error">${esc(err.message)}</li>`;
+async function load() {
+  try {
+    const res = await fetch('./data/latest.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    render(await res.json());
+  } catch (err) {
+    document.getElementById('steps').innerHTML = `<li class="error">The run log could not load (${esc(err.message)}). The run itself is unchanged on chain.<br /><button type="button" id="retry">Retry</button></li>`;
+    document.getElementById('retry').addEventListener('click', load);
+  }
 }
+
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(document.getElementById('cmd').textContent);
+    btn.textContent = 'Copied';
+  } catch {
+    btn.textContent = 'Select and copy';
+  }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+});
+
+load();
