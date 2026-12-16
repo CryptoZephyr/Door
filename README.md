@@ -2,7 +2,7 @@
 
 Dust Door is a Pharos Atlantic Testnet contract that lets a relayer activate an eligible fresh wallet by sending it 1 wei. The wallet can then sign and submit its own sponsored transaction, subject to the sponsor's policy.
 
-Tests confirmed a contract-funded 1-wei wallet could submit a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A separate test confirmed TargetedSponsor can pay for W's call to `Door.activate(F)`. These are distinct sponsorship paths. The deployed contract is a testnet proof of the activation flow, not a production faucet.
+On-chain testnet evidence confirms a contract-funded 1-wei wallet submitted a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A separate transaction confirms TargetedSponsor can pay for W's call to `Door.activate(F)`. These are distinct sponsorship paths. The deployed contract is a testnet proof of the activation flow, not a production faucet.
 
 ## How it works
 
@@ -74,6 +74,7 @@ Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the Pharo
 - It pays exactly 1 wei per address and only checks that the address is currently unfunded and has no code. It does not establish Sybil resistance.
 - `bucketUsed` is split across eight modulo buckets. The first activation in a previously unused bucket costs about 109.6k gas. Subsequent activations in an already warm bucket can cost about 92.5k gas.
 - The contract has no upgrade, pause, or withdraw path. The owner can rotate the relayer and advance epochs, but cannot rescue tokens sent to the contract.
+- `sponsoredTarget` is the sponsor policy's allowlist entry for Door. It does not mean all calls from activated wallets are approved. Run `willPay` for the exact sender, target, calldata, and fee envelope before relying on sponsorship.
 - The relayer is trusted to activate fresh accounts. The contract enforces zero balance and no bytecode, but it does not judge whether an account is safe to fund.
 - Buckets are modulo 8, so up to 8 accounts in one epoch share a bucket. The cap is per bucket, not per user.
 - The 1 wei transfer is dust, not a monetary faucet. The testnet deployment demonstrates the activation and sponsorship boundaries, not production-scale distribution.
