@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "ethers": "^6.13.4"
+  },
+  "scripts": {
+    "test": "node --test test/door.test.mjs test/deploy_door.test.mjs test/run_agent.test.mjs"
   }
 }
