@@ -31,6 +31,14 @@
 - Relayer fees for this boundary were `0.000113587 PROS` actual. With prior spend of `0.004980681 PROS`, cumulative spend is `0.005094268000000001 PROS`, below the approved `0.0069 PROS` cap.
 - Machine-readable receipt and decision details: [`dustdoor-boundary-fund.json`](dustdoor-boundary-fund.json), [`dustdoor-boundary-activation.json`](dustdoor-boundary-activation.json), and [`dustdoor-boundary-summary.json`](dustdoor-boundary-summary.json).
 
+## TargetedSponsor-Paid Door Activation
+
+- Fresh receiver F: `0x67b65A81A585564B365c79fc4F90ed3f6CC5b908`, initially 0 wei, nonce 0. TargetedSponsor's `willPay` preview was true for W calling `Door.activate(F)`. The guard passed a read-only simulation and estimated 136,026 gas.
+- W first funded Door with 1 wei, type `0x2`, status 1, [tx `0x3833e628572e44d1d75e2abfa9558b8deb0acd6b0cbfdddb5ca7a6ed9086fb6e`](https://atlantic.pharosscan.xyz/tx/0x3833e628572e44d1d75e2abfa9558b8deb0acd6b0cbfdddb5ca7a6ed9086fb6e). Gas used 21,055, actual W fee `0.000021055 PROS` plus 1 wei value.
+- TargetedSponsor then paid for W's type `0x53` call to `Door.activate(F)`, status 1, [tx `0xe63be763ead08c0966601ce81351da139fc5a19783cb8540161d56f9d14e99f0`](https://atlantic.pharosscan.xyz/tx/0xe63be763ead08c0966601ce81351da139fc5a19783cb8540161d56f9d14e99f0). Gas used 107,594; sponsor fee `0.000107594 PROS`. W's balance stayed unchanged across this sponsored transaction, though W's nonce advanced.
+- After activation, F held 1 wei and its nonce remained 0. Door balance returned to 0; `Door.relayer()` remained W. W cumulative spend including the earlier boundary and this task was `0.005115323000000002 PROS`, below the approved `0.0069 PROS` cap. No `ReferenceApp` transaction from F was sent.
+- Complete transaction fields and before/after state: [`targeted-sponsor-door-activation.json`](targeted-sponsor-door-activation.json).
+
 ## Reproduction Commands
 
 ```bash
