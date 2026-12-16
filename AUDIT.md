@@ -1,6 +1,6 @@
 # Dust Door build audit
 
-This audit applies the project checklist to Door `main` at commit `22fbf596588be901d46569f6730f01379d2b3046` (documentation consistency pass). It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
+This audit applies the project checklist to Door `main` at commit `2cf3e8f` (wallet-state activation and submit logging), after the integration kit merge. It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
 
 ## 1. Problem first
 
@@ -28,11 +28,7 @@ Preflight is a separate policy check, not an authorization guarantee. The contra
 
 ## 5. Completeness and safety
 
-The repository contains source, compiler artifacts, a reproduction script, transaction receipts, and a written limits section. The README records a byte-for-byte match between the rebuilt and deployed runtime. The source is still a testnet proof, not an audited production faucet.
-
-There is no checked-in runtime unit-test suite or CI workflow. `npm test --if-present` therefore does not exercise contract behavior. The reproduction script compiles the source and compares runtime bytecode, which is a useful identity check but not a substitute for tests of access control, freshness, cap boundaries, failed transfers, epoch changes, and relayer rotation.
-
-Before treating this as production-ready, add offline behavioral tests for those cases, review the no-withdrawal and relayer trust decisions, and commission an independent security review. No production deployment is recommended by this audit.
+The repository has 9 offline Foundry tests in `test/DustDoorOffline.t.sol` and 28 offline agent tests (`agent/npm test`); `forge test` passes 9/9 and the agent suite passes 28/28. Coverage includes relayer-only activation, one-shot and repeat activation, fresh and funded senders, code-bearing senders, bucket caps, failed transfers, owner-only setters, relayer rotation and epoch rollover, plus the latest wallet-state activation gating and submit-gate logging. The reproduction script compiles the source and compares runtime bytecode, which is an identity check rather than a behavioral test; these suites supply that coverage offline. CI runs only the manual GitHub Pages deploy, so no workflow executes either suite on push. Before treating this as production-ready, wire both suites into CI on push, add integration coverage against the real sponsor, review the no-withdrawal and relayer trust decisions, and commission an independent security review. No production deployment is recommended by this audit.
 
 ## 6. Evidence
 
@@ -40,13 +36,13 @@ The historical `cSpoofAttempt` was not valid evidence of a zero-quota boundary: 
 
 The proof pack also records the fresh-wallet TargetedSponsor preflight transition (`SENDER_NOT_ACTIVATED` then approved), TargetedSponsor-paid `Door.activate(F)`, and a separate earlier successful fresh-wallet sponsored `ReferenceApp.run(1)`: [`0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41`](https://atlantic.pharosscan.xyz/tx/0x65d8860362482932575dc4317b8a2d4a34aaff190c837a5914b5edc29773ce41). The later preflight-boundary test did not broadcast a ReferenceApp transaction. The testnet deployment source is reported as verified and bytecode-matched.
 
-The on-chain receipts support the transaction claims. Preflight approval is a local sponsor decision, not an on-chain receipt. Keep that distinction in future claims and demos. The repository does not report product usage, conversion, or reliability metrics, so none should be inferred from these tests.
+The on-chain receipts support the transaction claims. Preflight approval is a local sponsor decision, not an on-chain receipt. Keep that distinction in future claims and demos. The offline test suites are deterministic and do not touch testnet; the on-chain receipts remain the evidence for live behavior. The repository does not report product usage, conversion, or reliability metrics, so none should be inferred from these tests.
 
 ## 7. Onboarding
 
-A new reader can find the one-line product description, Mermaid flow, deployment address, compiler settings, transaction links, limits, and a reproduction command in the README. The proof pack supplies additional transaction and fee detail.
+A new reader can find the one-line product description, Mermaid flow, deployment address, compiler settings, transaction links, limits, and a reproduction command in the README. The proof pack supplies additional transaction and fee detail. The README's demo-video line is Tommy's explicit placeholder and was left untouched, per his instruction; the watch page and `agent/run.mjs` are the live demo path.
 
-The current reproduction path verifies compilation and deployed runtime identity only. It does not reproduce the sponsor preflight or live sponsorship transaction. Be explicit about that scope when asking a judge or reviewer to rerun the project.
+The current reproduction path verifies compilation and deployed runtime identity only. It does not reproduce the sponsor preflight or live sponsorship transaction. Be explicit about that scope when asking a judge or reviewer to rerun the project. The offline test suite does not touch testnet or sign transactions; it covers contract control flow only, and the live evidence remains the receipts and preflight records.
 
 ## Scope choices
 
@@ -54,4 +50,4 @@ This repository does not implement a production faucet, Sybil-resistant distribu
 
 ## Verdict
 
-Dust Door is a narrowly scoped, bytecode-verified testnet proof with useful transaction evidence. It is not a production-ready onboarding service. Before treating this as production-ready, add offline behavioral tests for relayer authorization, repeat activation, freshness, cap boundaries, failed transfers, epoch changes, and relayer rotation, then obtain independent security review. Do not send further live transactions until a test plan and budget are explicitly approved.
+Dust Door is a narrowly scoped, bytecode-verified testnet proof with useful transaction evidence. The checklist's offline test gaps are closed: 9 contract tests and 28 agent tests pass. It is still not a production-ready onboarding service. Remaining work is CI wiring, sponsor integration coverage, review of the no-withdrawal and relayer trust decisions, and an independent security review. Do not send further live transactions until a test plan and budget are explicitly approved.

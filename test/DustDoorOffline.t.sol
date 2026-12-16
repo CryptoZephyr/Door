@@ -61,4 +61,57 @@ contract DustDoorOfflineTest is Test {
         vm.expectRevert(DustDoor.CapReached.selector);
         door.activate(u2);
     }
+
+    function test_sendFailedReverts() public {
+        DustDoor poor = new DustDoor{value: 0}(relayer, 2);
+        address user = makeAddr("poor");
+        vm.prank(relayer);
+        vm.expectRevert(DustDoor.SendFailed.selector);
+        poor.activate(user);
+    }
+
+    function test_codeHolderReverts() public {
+        DustDoor codeHolder = new DustDoor(relayer, 1);
+        vm.prank(relayer);
+        vm.expectRevert(DustDoor.NotFresh.selector);
+        door.activate(address(codeHolder));
+    }
+
+    function test_ownerOnlySettersAndRelayerRotation() public {
+        address stranger = makeAddr("stranger");
+        vm.prank(stranger);
+        vm.expectRevert(DustDoor.NotOwner.selector);
+        door.setRelayer(stranger);
+
+        vm.prank(stranger);
+        vm.expectRevert(DustDoor.NotOwner.selector);
+        door.newEpoch();
+
+        address newRelayer = makeAddr("newRelayer");
+        vm.prank(address(this));
+        door.setRelayer(newRelayer);
+
+        address user = makeAddr("rotated");
+        vm.prank(relayer);
+        vm.expectRevert(DustDoor.NotRelayer.selector);
+        door.activate(user);
+
+        vm.prank(newRelayer);
+        door.activate(user);
+        assertEq(user.balance, 1 wei);
+    }
+
+    function test_epochRolloverResetsBucketCapacity() public {
+        DustDoor cap1 = new DustDoor{value: 10 wei}(relayer, 1);
+        address u0 = address(0x1000);
+        address u1 = address(0x1008); // same bucket as u0 (mod 8)
+        vm.prank(relayer);
+        cap1.activate(u0);
+        vm.prank(address(this));
+        cap1.newEpoch();
+        vm.prank(relayer);
+        cap1.activate(u1);
+        assertEq(cap1.epoch(), 1);
+        assertEq(u1.balance, 1 wei);
+    }
 }
