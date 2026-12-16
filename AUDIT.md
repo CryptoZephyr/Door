@@ -1,6 +1,6 @@
 # Dust Door build audit
 
-This audit applies the project checklist to the repository at commit . It is the tip of Door  after the full documentation consistency fix. It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
+This audit applies the project checklist to Door `main` at commit `22fbf596588be901d46569f6730f01379d2b3046` (documentation consistency pass). It distinguishes repository evidence from claims that need more validation. No contract or testnet state was changed for this review.
 
 ## 1. Problem first
 
