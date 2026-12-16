@@ -1,5 +1,7 @@
 # Dust Door
 
+Live watch page: https://cryptozephyr.github.io/Door/
+
 Dust Door is a Pharos Atlantic Testnet contract that lets a relayer activate an eligible fresh wallet by sending it 1 wei. The wallet can then sign and submit its own sponsored transaction, subject to the sponsor's policy.
 
 On-chain testnet evidence confirms a contract-funded 1-wei wallet submitted a sponsored `ReferenceApp.run(1)` call through TargetedSponsor. A separate transaction confirms TargetedSponsor can pay for W's call to `Door.activate(F)`. These are distinct sponsorship paths. The deployed contract is a testnet proof of the activation flow, not a production faucet.
