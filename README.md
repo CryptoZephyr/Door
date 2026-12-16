@@ -230,7 +230,7 @@ The earlier `cSpoofAttempt` transaction (`0x5d87cfcd`) was a payer-data isolatio
 </details>
 
 <details>
-<summary>Full transaction history (Dec 13 and 14)</summary>
+<summary>Full transaction history (Dec 13 through 16)</summary>
 
 ### Dec 13 testnet transactions
 
