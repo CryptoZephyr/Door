@@ -27,6 +27,7 @@ import {
   REASON,
   activateViaRelayer,
   ensureActivated,
+  probeSubmitBeforeActivation,
   estimateSponsored,
   sendSponsored,
 } from './door.js';
@@ -154,7 +155,8 @@ async function main() {
     throw new Error('Door is not TargetedSponsor.sponsoredTarget');
   }
 
-  // Activation: preflight the agent's first call, activate only on SENDER_NOT_ACTIVATED, preflight again.
+  // Activation: decided from the wallet's state (balance 0, nonce 0, not activated in Door), then checked again.
+  // Before activating, the real gate is logged: the signed first work tx is submitted and the node must refuse it.
   const fundMaxPros = 0.00035; // gasLimit 35k * 10 gwei
   const firstCall = appIface.encodeFunctionData('run', [1n]);
   const readiness = await ensureActivated({
@@ -166,6 +168,29 @@ async function main() {
     activate: async (user) => {
       if (CFG.wPriorSpendPros + fundMaxPros > CFG.wSpendCapPros) {
         throw new Error('W spend cap would be exceeded by Door funding');
+      }
+      const probeFees = await feeFields(provider);
+      const probeFields = {
+        chainId: CFG.chainId,
+        nonce: 0n,
+        maxPriorityFeePerGas: probeFees.maxPriorityFeePerGas,
+        maxFeePerGas: probeFees.maxFeePerGas,
+        gasLimit: 100_000n,
+        to: CFG.referenceApp,
+        value: 0n,
+        data: firstCall,
+        payer: CFG.targetedSponsor,
+        payerData: '0x',
+        accessList: [],
+      };
+      if (!CFG.broadcast) {
+        logLine(run, { step: 'submit-before-activation', dryRun: true, note: 'would submit the signed first work tx and expect the node to refuse it (INVALID_ACCOUNT_ADDRESS)' });
+      } else {
+        const probe = await probeSubmitBeforeActivation(provider, agent, probeFields);
+        logLine(run, { step: 'submit-before-activation', refused: probe.refused, reason: probe.reason ?? null, error: probe.error ?? null, txHash: probe.hash ?? probe.txHash ?? null });
+        if (!probe.refused) {
+          throw new Error(`the node accepted a sponsored tx from a never-activated agent (${probe.hash}). Stopping: the activation gate is not what we expect.`);
+        }
       }
       const result = await activateViaRelayer({
         provider,

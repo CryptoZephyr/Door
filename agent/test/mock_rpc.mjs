@@ -22,7 +22,7 @@ const challengeIface = new ethers.Interface([
 const hex = (n) => '0x' + BigInt(n).toString(16);
 const lc = (a) => a.toLowerCase();
 
-export async function startMockRpc({ door, relayer, sponsor, challengeSponsor, referenceApp, doorBalance = 0n, sponsoredTargetIsDoor = true, willPayApproves = true, deployedRuntime = '0x' } = {}) {
+export async function startMockRpc({ door, relayer, sponsor, challengeSponsor, referenceApp, doorBalance = 0n, sponsoredTargetIsDoor = true, willPayApproves = true, deployedRuntime = '0x', estimateRefusesFresh = false, submitAcceptsFresh = false } = {}) {
   const state = {
     balances: new Map(),
     nonces: new Map(),
@@ -62,7 +62,7 @@ export async function startMockRpc({ door, relayer, sponsor, challengeSponsor, r
       case 'eth_getBlockByNumber': return { number: hex(state.block), hash: ethers.id('blk'), parentHash: ethers.id('p'), timestamp: hex(1_765_000_000), baseFeePerGas: '0x3b9aca00', gasLimit: '0x1c9c380', gasUsed: '0x0', miner: ethers.ZeroAddress, extraData: '0x', transactions: [], nonce: '0x0000000000000000', difficulty: '0x0', sha3Uncles: ethers.ZeroHash, stateRoot: ethers.ZeroHash, receiptsRoot: ethers.ZeroHash, transactionsRoot: ethers.ZeroHash, logsBloom: '0x' + '00'.repeat(256), mixHash: ethers.ZeroHash, size: '0x1' };
       case 'eth_estimateGas': {
         const tx = params[0];
-        if (tx.type === '0x53' && needsActivation(tx.from)) {
+        if (estimateRefusesFresh && tx.type === '0x53' && needsActivation(tx.from)) {
           const err = new Error('execution failed: SENDER_NOT_ACTIVATED');
           err.rpcCode = -32000;
           throw err;
@@ -102,6 +102,14 @@ export async function startMockRpc({ door, relayer, sponsor, challengeSponsor, r
         state.rawTxs.push(raw);
         if (raw.startsWith('0x53')) {
           const d = decodeSponsoredTransaction(raw);
+          // Real node behavior on Dec 16: estimate approves, submit refuses a never-seen sender.
+          if (!submitAcceptsFresh && needsActivation(d.sender)) {
+            const err = new Error('INVALID_ACCOUNT_ADDRESS (errcode 80004)');
+            err.rpcCode = -32000;
+            state.rawTxs.pop();
+            state.refusedSubmits = (state.refusedSubmits ?? 0) + 1;
+            throw err;
+          }
           state.nonces.set(lc(d.sender), nonce(d.sender) + 1);
           if (d.to && lc(d.to) === lc(door) && d.data.slice(0, 10) === doorIface.getFunction('activate').selector) {
             const [user] = doorIface.decodeFunctionData('activate', d.data);

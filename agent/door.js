@@ -56,9 +56,14 @@ export function errorText(e) {
   return parts.filter((p) => typeof p === 'string' && p.length > 0).join(' | ');
 }
 
+// The node has gated a never-seen sender in two places. On Dec 13 eth_estimateGas answered
+// SENDER_NOT_ACTIVATED. By Dec 16 the estimate approved and only submit refused, with
+// INVALID_ACCOUNT_ADDRESS (errcode 80004). Both mean the same thing.
+const NOT_ACTIVATED_RE = /SENDER_NOT_ACTIVATED|INVALID_ACCOUNT_ADDRESS|\b80004\b/i;
+
 /** Maps a preflight error text to a stable reason code. */
 export function classifyPreflightError(text) {
-  if (/SENDER_NOT_ACTIVATED/i.test(text)) return REASON.SENDER_NOT_ACTIVATED;
+  if (NOT_ACTIVATED_RE.test(text)) return REASON.SENDER_NOT_ACTIVATED;
   if (/quota|budget|InsufficientBudget/i.test(text)) return REASON.QUOTA;
   return REASON.ESTIMATE_REJECTED;
 }
@@ -267,45 +272,70 @@ export async function activateViaRelayer({
 }
 
 /**
+ * Signs `fields` as a sponsored tx and submits it from a wallet that is not activated yet.
+ * The node is expected to refuse it at submit (INVALID_ACCOUNT_ADDRESS, errcode 80004), which
+ * mines nothing and costs nothing. Returns { refused: true, reason, error } when it does.
+ * Returns { refused: false, hash } if the node accepted it, which the caller must treat as a stop.
+ * Any other error is thrown, because it says nothing about activation.
+ */
+export async function probeSubmitBeforeActivation(provider, wallet, fields) {
+  const signed = signSponsoredTransaction(wallet, fields);
+  try {
+    const hash = await provider.send('eth_sendRawTransaction', [signed.raw]);
+    return { refused: false, hash };
+  } catch (e) {
+    const text = errorText(e);
+    if (classifyPreflightError(text) === REASON.SENDER_NOT_ACTIVATED) {
+      return { refused: true, reason: REASON.SENDER_NOT_ACTIVATED, error: text, txHash: signed.hash };
+    }
+    throw e;
+  }
+}
+
+/**
  * Makes `user` ready for its first sponsored transaction, activating only when needed.
  *
- *   1. run preflight()
- *   2. if it is approved, stop: nothing to do
- *   3. if it is refused for any reason other than SENDER_NOT_ACTIVATED, stop and report that reason
- *   4. if the wallet is not fresh, stop (Door.activate would revert and cost the sponsor gas)
- *   5. run activate(user), then preflight() again
+ * The decision comes from the wallet's state, not from the gas estimate, because the node's
+ * estimate can approve a wallet that submit will then refuse (INVALID_ACCOUNT_ADDRESS):
+ *   1. read the state. fresh means balance 0, nonce 0 and not activated in Door
+ *   2. if fresh, call activate(user). Otherwise the wallet already exists, so skip activation
+ *      (activating a funded wallet would revert and the sponsor would still pay for it)
+ *   3. run preflight() as a secondary check and report its answer
  *
  * `preflight` returns { approved, reason? } (estimateSponsored does). `activate` is any async
  * function that activates the user (activateViaRelayer wrapped in a closure). If activate reports
- * { dryRun: true } nothing was sent, so the second preflight is skipped.
+ * { dryRun: true } nothing was sent, so the wallet is still not ready and preflight is skipped.
  */
 export async function ensureActivated({ provider, door, user, preflight, activate, log = () => {} }) {
-  const first = await preflight();
-  log({ step: 'preflight-before-activation', approved: first.approved, reason: first.reason ?? null });
-  if (first.approved) return { ready: true, activatedNow: false, first };
-  if (first.reason !== REASON.SENDER_NOT_ACTIVATED) {
-    return { ready: false, activatedNow: false, reason: first.reason, first };
-  }
-
   const state = await getWalletState(provider, door, user);
+  log({
+    step: 'wallet-state',
+    fresh: state.fresh,
+    balanceWei: state.balance.toString(),
+    nonce: state.nonce,
+    activated: state.activated,
+  });
+
   if (!state.fresh) {
-    log({ step: 'activation-skipped', reason: REASON.NOT_FRESH, balanceWei: state.balance.toString(), nonce: state.nonce, activated: state.activated });
-    return { ready: false, activatedNow: false, reason: REASON.NOT_FRESH, first, state };
+    log({ step: 'activation-skipped', reason: 'wallet already exists on chain' });
+    const check = await preflight();
+    log({ step: 'preflight-after-activation', approved: check.approved, reason: check.reason ?? null });
+    return { ready: check.approved === true, activatedNow: false, reason: check.approved ? undefined : check.reason, state, check };
   }
 
   const activation = await activate(user);
   if (activation?.dryRun) {
-    return { ready: false, activatedNow: false, dryRun: true, reason: REASON.SENDER_NOT_ACTIVATED, first, activation };
+    return { ready: false, activatedNow: false, dryRun: true, reason: REASON.SENDER_NOT_ACTIVATED, state, activation };
   }
-  const second = await preflight();
-  log({ step: 'preflight-after-activation', approved: second.approved, reason: second.reason ?? null });
+  const check = await preflight();
+  log({ step: 'preflight-after-activation', approved: check.approved, reason: check.reason ?? null });
   return {
-    ready: second.approved === true,
+    ready: check.approved === true,
     activatedNow: true,
-    reason: second.approved ? undefined : second.reason,
-    first,
-    second,
+    reason: check.approved ? undefined : check.reason,
+    state,
     activation,
+    check,
   };
 }
 
@@ -324,4 +354,5 @@ export default {
   getWalletState,
   activateViaRelayer,
   ensureActivated,
+  probeSubmitBeforeActivation,
 };

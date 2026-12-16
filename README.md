@@ -77,7 +77,7 @@ RELAYER=0xYourRelayer PRIVATE_KEY_DEPLOYER=0x... BROADCAST=1 node deploy_door.js
 
 2. **Make your sponsor pay for calls to your Door.** The relayer's `activate(user)` is only free if the sponsor approves a call to your Door address. On TargetedSponsor that means your Door has to be on its allowlist, so `sponsoredTarget(yourDoor)` returns your Door, and that is a request to the sponsor's operators with your verified source. With your own sponsor, make `willPay` approve calls to your Door with selector `0x1c5a9d9c`. The deploy script prints both lines with your address filled in.
 
-3. **Call `ensureActivated` before a user's first sponsored call.** Copy `agent/door.js` and `agent/sponsored_tx.js` into your project. The helper runs the `willPay` preflight and returns at once if the sender is already approved. It calls `activate` only when the node answers `SENDER_NOT_ACTIVATED` and the wallet is truly fresh, then preflights again. A wallet that already holds funds is never activated, because that revert would cost your sponsor gas.
+3. **Call `ensureActivated` before a user's first sponsored call.** Copy `agent/door.js` and `agent/sponsored_tx.js` into your project. The helper decides from the wallet's own state: if its balance is 0, its nonce is 0 and Door has not activated it, it calls `activate`. Otherwise it leaves the wallet alone, because activating a funded wallet reverts and your sponsor still pays for the revert. Do not decide from `eth_estimateGas`. On Atlantic the estimate approved a never-seen wallet on Dec 16 and only the submit was refused, with `INVALID_ACCOUNT_ADDRESS` (errcode 80004), while on Dec 13 the estimate itself refused it. After activating, the helper runs your preflight as a second check.
 
 ```js
 import { ethers } from 'ethers';
@@ -91,10 +91,10 @@ const r = await ensureActivated({
   preflight: () => estimateSponsored(provider, user.address, APP, firstCall, SPONSOR),
   activate: (u) => activateViaRelayer({ provider, door: DOOR, sponsor: SPONSOR, relayer, user: u, broadcast: true }),
 });
-if (!r.ready) throw new Error(`not ready: ${r.reason}`); // then send the first 0x53 as normal
+if (!r.ready) throw new Error(`not ready: ${r.reason}`); // preflight is the second check, then send the first 0x53
 ```
 
-Keep your Door funded, since each activation spends 1 wei, and stop on a refusal instead of falling back to self-paid gas. `agent/run.mjs` uses this same helper, so the agent loop and your app share one code path. Run `npm test` in `agent/` for the offline tests. They use a local mock RPC and never touch a network or a key.
+Keep your Door funded, since each activation spends 1 wei, and stop on a refusal instead of falling back to self-paid gas. `agent/run.mjs` uses this same helper, so the agent loop and your app share one code path. It also logs the real gate before activating: it submits the agent's signed first call, and the node must refuse it (nothing is mined and nothing is spent). If the node ever accepts it, the run stops. Run `npm test` in `agent/` for the offline tests. They use a local mock RPC and never touch a network or a key.
 
 ## Boundaries
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ethers } from 'ethers';
 import { startMockRpc } from './mock_rpc.mjs';
-import { errorText, classifyPreflightError, estimateSponsored, getWalletState, activateViaRelayer, ensureActivated, REASON } from '../door.js';
+import { errorText, classifyPreflightError, estimateSponsored, getWalletState, activateViaRelayer, ensureActivated, probeSubmitBeforeActivation, REASON } from '../door.js';
 
 const DOOR = '0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299';
 const SPONSOR = '0x78e4F60a08118F57b63f063bAC296cC38a4adA66';
@@ -23,13 +23,26 @@ test('errorText finds the node message inside ethers-wrapped errors', () => {
   assert.equal(classifyPreflightError(errorText(e)), REASON.SENDER_NOT_ACTIVATED);
 });
 
+test('INVALID_ACCOUNT_ADDRESS and errcode 80004 classify as SENDER_NOT_ACTIVATED', () => {
+  assert.equal(classifyPreflightError('INVALID_ACCOUNT_ADDRESS'), REASON.SENDER_NOT_ACTIVATED);
+  assert.equal(classifyPreflightError('rpc error errcode 80004'), REASON.SENDER_NOT_ACTIVATED);
+  const e = new Error('could not coalesce error');
+  e.error = { message: 'INVALID_ACCOUNT_ADDRESS (errcode 80004)' };
+  assert.equal(classifyPreflightError(errorText(e)), REASON.SENDER_NOT_ACTIVATED);
+});
+
 test('classifyPreflightError maps known texts and falls back to ESTIMATE_REJECTED', () => {
   assert.equal(classifyPreflightError('quota exceeded for sender'), REASON.QUOTA);
   assert.equal(classifyPreflightError('something odd'), REASON.ESTIMATE_REJECTED);
 });
 
-test('estimateSponsored: fresh sender is refused with SENDER_NOT_ACTIVATED, funded sender is approved', async () => {
-  const t = await setup();
+test('estimateSponsored: current node approves a fresh sender, the older node refused it', async () => {
+  const cur = await setup();
+  try {
+    const fresh = ethers.Wallet.createRandom().address;
+    assert.equal((await estimateSponsored(cur.provider, fresh, APP, '0x', SPONSOR)).approved, true);
+  } finally { await cur.done(); }
+  const t = await setup({ estimateRefusesFresh: true });
   try {
     const fresh = ethers.Wallet.createRandom().address;
     const a = await estimateSponsored(t.provider, fresh, APP, '0x', SPONSOR);
@@ -40,32 +53,8 @@ test('estimateSponsored: fresh sender is refused with SENDER_NOT_ACTIVATED, fund
   } finally { await t.done(); }
 });
 
-test('ensureActivated: already approved never calls activate', async () => {
-  let activated = 0;
-  const r = await ensureActivated({
-    provider: null, door: DOOR, user: ethers.ZeroAddress,
-    preflight: async () => ({ approved: true }),
-    activate: async () => { activated++; },
-  });
-  assert.equal(r.ready, true);
-  assert.equal(r.activatedNow, false);
-  assert.equal(activated, 0);
-});
-
-test('ensureActivated: a refusal other than SENDER_NOT_ACTIVATED stops without activating', async () => {
-  let activated = 0;
-  const r = await ensureActivated({
-    provider: null, door: DOOR, user: ethers.ZeroAddress,
-    preflight: async () => ({ approved: false, reason: REASON.QUOTA }),
-    activate: async () => { activated++; },
-  });
-  assert.equal(r.ready, false);
-  assert.equal(r.reason, REASON.QUOTA);
-  assert.equal(activated, 0);
-});
-
-test('ensureActivated: fresh unactivated user is activated once, then preflighted again', async () => {
-  const t = await setup();
+test('ensureActivated: a fresh wallet is activated even though the estimate approves it (the Dec 16 node)', async () => {
+  const t = await setup(); // estimate approves everything, submit refuses unactivated senders
   try {
     const user = ethers.Wallet.createRandom().address;
     const rows = [];
@@ -79,56 +68,115 @@ test('ensureActivated: fresh unactivated user is activated once, then preflighte
     assert.equal(calls, 1);
     assert.equal(r.ready, true);
     assert.equal(r.activatedNow, true);
-    assert.deepEqual(rows, ['preflight-before-activation', 'preflight-after-activation']);
+    assert.deepEqual(rows, ['wallet-state', 'preflight-after-activation']);
     assert.equal(await t.provider.send('eth_getBalance', [user, 'latest']), '0x1');
   } finally { await t.done(); }
 });
 
-test('ensureActivated: a wallet that already holds funds is not activated (the revert would cost the sponsor gas)', async () => {
+test('ensureActivated: a fresh wallet is also activated when the older node refuses the estimate', async () => {
+  const t = await setup({ estimateRefusesFresh: true });
+  try {
+    const user = ethers.Wallet.createRandom().address;
+    let calls = 0;
+    const r = await ensureActivated({
+      provider: t.provider, door: DOOR, user,
+      preflight: () => estimateSponsored(t.provider, user, APP, '0x', SPONSOR),
+      activate: async (u) => { calls++; return activateViaRelayer({ provider: t.provider, door: DOOR, sponsor: SPONSOR, relayer: t.relayer, user: u, broadcast: true }); },
+    });
+    assert.equal(calls, 1);
+    assert.equal(r.ready, true);
+  } finally { await t.done(); }
+});
+
+test('ensureActivated: an activated wallet is never activated again', async () => {
+  const t = await setup();
+  try {
+    const user = ethers.Wallet.createRandom().address;
+    t.mock.state.activated.add(user.toLowerCase());
+    t.mock.state.balances.set(user.toLowerCase(), 1n);
+    let calls = 0;
+    const r = await ensureActivated({
+      provider: t.provider, door: DOOR, user,
+      preflight: async () => ({ approved: true }),
+      activate: async () => { calls++; },
+    });
+    assert.equal(calls, 0);
+    assert.equal(r.ready, true);
+    assert.equal(r.activatedNow, false);
+  } finally { await t.done(); }
+});
+
+test('ensureActivated: a wallet funded by someone else is not activated (the revert would cost the sponsor gas)', async () => {
   const t = await setup();
   try {
     const user = ethers.Wallet.createRandom().address;
     t.mock.state.balances.set(user.toLowerCase(), 5n);
-    let activated = 0;
+    let calls = 0;
     const r = await ensureActivated({
       provider: t.provider, door: DOOR, user,
-      preflight: async () => ({ approved: false, reason: REASON.SENDER_NOT_ACTIVATED }),
-      activate: async () => { activated++; },
+      preflight: async () => ({ approved: false, reason: REASON.QUOTA }),
+      activate: async () => { calls++; },
     });
-    assert.equal(r.reason, REASON.NOT_FRESH);
+    assert.equal(calls, 0);
     assert.equal(r.ready, false);
-    assert.equal(activated, 0);
+    assert.equal(r.reason, REASON.QUOTA);
   } finally { await t.done(); }
 });
 
-test('ensureActivated: dry-run activation skips the second preflight', async () => {
+test('ensureActivated: dry-run activation sends nothing and skips the check', async () => {
   const t = await setup();
   try {
     const user = ethers.Wallet.createRandom().address;
     let preflights = 0;
     const r = await ensureActivated({
       provider: t.provider, door: DOOR, user,
-      preflight: async () => { preflights++; return { approved: false, reason: REASON.SENDER_NOT_ACTIVATED }; },
+      preflight: async () => { preflights++; return { approved: true }; },
       activate: (u) => activateViaRelayer({ provider: t.provider, door: DOOR, sponsor: SPONSOR, relayer: t.relayer, user: u, broadcast: false }),
     });
     assert.equal(r.dryRun, true);
-    assert.equal(preflights, 1);
+    assert.equal(r.ready, false);
+    assert.equal(preflights, 0);
     assert.equal(t.mock.state.rawTxs.length, 0);
   } finally { await t.done(); }
 });
 
-test('ensureActivated: still refused after activation reports the second reason', async () => {
+test('ensureActivated: still refused after activation reports the reason', async () => {
   const t = await setup();
   try {
     const user = ethers.Wallet.createRandom().address;
-    let n = 0;
     const r = await ensureActivated({
       provider: t.provider, door: DOOR, user,
-      preflight: async () => (n++ === 0 ? { approved: false, reason: REASON.SENDER_NOT_ACTIVATED } : { approved: false, reason: REASON.QUOTA }),
+      preflight: async () => ({ approved: false, reason: REASON.QUOTA }),
       activate: async () => ({ dryRun: false }),
     });
     assert.equal(r.ready, false);
     assert.equal(r.reason, REASON.QUOTA);
+  } finally { await t.done(); }
+});
+
+test('probeSubmitBeforeActivation: the node refuses a never-activated sender, nothing is mined', async () => {
+  const t = await setup();
+  try {
+    const agent = ethers.Wallet.createRandom();
+    const fields = { chainId: 688689n, nonce: 0n, maxPriorityFeePerGas: 0n, maxFeePerGas: 10_000_000_000n, gasLimit: 100000n, to: APP, value: 0n, data: '0x', payer: SPONSOR, payerData: '0x', accessList: [] };
+    const p = await probeSubmitBeforeActivation(t.provider, agent, fields);
+    assert.equal(p.refused, true);
+    assert.equal(p.reason, REASON.SENDER_NOT_ACTIVATED);
+    assert.match(p.error, /80004/);
+    assert.equal(t.mock.state.rawTxs.length, 0);
+    assert.equal(t.mock.state.receipts.size, 0);
+  } finally { await t.done(); }
+});
+
+test('probeSubmitBeforeActivation: reports an unexpected acceptance instead of hiding it', async () => {
+  const t = await setup();
+  try {
+    const agent = ethers.Wallet.createRandom();
+    t.mock.state.balances.set(agent.address.toLowerCase(), 1n); // already exists, so the node accepts
+    const fields = { chainId: 688689n, nonce: 0n, maxPriorityFeePerGas: 0n, maxFeePerGas: 10_000_000_000n, gasLimit: 100000n, to: APP, value: 0n, data: '0x', payer: SPONSOR, payerData: '0x', accessList: [] };
+    const p = await probeSubmitBeforeActivation(t.provider, agent, fields);
+    assert.equal(p.refused, false);
+    assert.ok(p.hash);
   } finally { await t.done(); }
 });
 
