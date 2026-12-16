@@ -84,7 +84,7 @@ The historical `cSpoofAttempt` transaction was a payer-data isolation probe, not
 
 ## ChallengeSponsor zero-quota boundary
 
-A clean quota refusal is recorded in [`0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb). Sender C (`0x45B3B40d...`) called `ReferenceApp.run(1)` through ChallengeSponsor with value 0 and empty payerData. Preflight returned `InsufficientBudget` with 0 remaining. The receipt is type `0x53`, status 0, block `34,799,812`, gasUsed 28,612; C paid `0.000028612 PROS`. At that block, `checkPayment` returns decision `InsufficientBudget` and `remainingBudgetWei(C)` stayed 0. Machine-readable details: `evidence/challenge-quota-boundary-c.json`.
+A clean quota refusal is recorded in [`0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb`](https://atlantic.pharosscan.xyz/tx/0xe12d77d99036ed1dee09cc2cc968211e135806562585589b40b09e07601728cb). Sender C (`0x45B3B40d...`) called `ReferenceApp.run(1)` through ChallengeSponsor with value 0 and empty payerData. Preflight returned `InsufficientBudget` with 0 remaining. The receipt is type `0x53`, status 0, block `34,799,812`, gasUsed 28,612; C paid `0.000028612 PROS`. Replaying the sponsored call at parent block `34,799,811` returns raw revert data `0x` (empty), so there is no custom error to decode; public `debug_traceTransaction` is unavailable (403). Separately, `checkPayment` at the mined block returns decision `InsufficientBudget` and `remainingBudgetWei(C)` stayed 0. Machine-readable details: `evidence/challenge-quota-boundary-c.json`.
 
 ## Reproduce
 

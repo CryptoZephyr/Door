@@ -99,7 +99,21 @@
     "sponsorApproved": false,
     "sponsorDecisionSource": "challenge_quota_unchanged_without_approval_log",
     "sponsorLogs": [],
-    "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise)."
+    "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise).",
+    "txRevertReplay": {
+      "method": "eth_call with type 0x53 fields (from,to,data,value,gas,maxFeePerGas,maxPriorityFeePerGas,payer,nonce) at parent block 34799811",
+      "parentBlock": 34799811,
+      "minedBlock": 34799812,
+      "rawRevertData": "0x",
+      "decoded": null,
+      "rpcMessage": "execution reverted: ",
+      "rpcCode": 3,
+      "debugTraceTransaction": "unavailable (RPC 403)",
+      "traceReplayTransaction": "unavailable (RPC 400)",
+      "receiptRevertReasonField": null,
+      "receiptLogs": 0,
+      "note": "The included transaction reverts with empty revert data. No custom error selector is present to decode. ChallengeSponsor.checkPayment at the mined block still returns InsufficientBudget with remainingWei 0; that is a separate policy read, not the transaction revert payload."
+    }
   },
   "onChainPolicyAtBlock": {
     "blockNumber": 34799812,
@@ -113,5 +127,19 @@
     "note": "ChallengeSponsor.checkPayment at the mined block returns InsufficientBudget with 0 remaining. remainingBudgetWei(C) was 0 before, at, and after the block."
   },
   "quotaBoundaryClaim": true,
-  "interpretation": "Clean ChallengeSponsor call from zero-quota sender C to ReferenceApp.run(1) with value 0 and empty payerData. Preflight and checkPayment at the mined block both return InsufficientBudget with remainingWei 0. Included type 0x53 status 0; C paid gas; quota stayed 0; no approval logs. This is an on-chain quota boundary."
+  "interpretation": "Clean ChallengeSponsor call from zero-quota sender C to ReferenceApp.run(1) with value 0 and empty payerData. Preflight and checkPayment at the mined block both return InsufficientBudget with remainingWei 0. Included type 0x53 status 0; C paid gas; quota stayed 0; no approval logs. This is an on-chain quota boundary.",
+  "txRevertReplay": {
+    "method": "eth_call with type 0x53 fields (from,to,data,value,gas,maxFeePerGas,maxPriorityFeePerGas,payer,nonce) at parent block 34799811",
+    "parentBlock": 34799811,
+    "minedBlock": 34799812,
+    "rawRevertData": "0x",
+    "decoded": null,
+    "rpcMessage": "execution reverted: ",
+    "rpcCode": 3,
+    "debugTraceTransaction": "unavailable (RPC 403)",
+    "traceReplayTransaction": "unavailable (RPC 400)",
+    "receiptRevertReasonField": null,
+    "receiptLogs": 0,
+    "note": "The included transaction reverts with empty revert data. No custom error selector is present to decode. ChallengeSponsor.checkPayment at the mined block still returns InsufficientBudget with remainingWei 0; that is a separate policy read, not the transaction revert payload."
+  }
 }
