@@ -266,7 +266,9 @@
       "sponsorDecisionSource": "challenge_quota_unchanged_without_approval_log",
       "sponsorLogs": [],
       "attributionRuleNote": "Attributed via tx type (0x53), receipt gasUsed * effectiveGasPrice, sender balance delta, and per-tx Payer logs (independent of shared Vault noise).",
-      "label": "01-identity-and-call-isolation/cSpoofAttempt"
+      "label": "01-identity-and-call-isolation/cSpoofAttempt",
+      "quotaBoundaryClaim": false,
+      "interpretation": "C's read-only preview showed zero remaining ChallengeSponsor quota and InsufficientBudget before broadcast. The included transaction reverted and C paid its own fee, but the receipt does not establish that quota enforcement caused this revert. Retain as caller/payer-data isolation probe, not as an on-chain quota-boundary receipt."
     },
     {
       "found": true,

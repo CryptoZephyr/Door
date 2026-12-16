@@ -76,8 +76,11 @@ Hashes below are from Dec 13 Atlantic Dust Door tests. Each link opens the Pharo
 - The contract has no upgrade, pause, or withdraw path. The owner can rotate the relayer and advance epochs, but cannot rescue tokens sent to the contract.
 - `sponsoredTarget` is the sponsor policy's allowlist entry for Door. It does not mean all calls from activated wallets are approved. Run `willPay` for the exact sender, target, calldata, and fee envelope before relying on sponsorship.
 - The relayer is trusted to activate fresh accounts. The contract enforces zero balance and no bytecode, but it does not judge whether an account is safe to fund.
-- Buckets are modulo 8, so up to 8 accounts in one epoch share a bucket. The cap is per bucket, not per user.
 - The 1 wei transfer is dust, not a monetary faucet. The testnet deployment demonstrates the activation and sponsorship boundaries, not production-scale distribution.
+
+## Historical Sponsor-Probe Note
+
+The historical `cSpoofAttempt` transaction was a payer-data isolation probe, not a quota-boundary test. Before broadcast, C's zero-quota preview returned `InsufficientBudget`; the included transaction then reverted with no receipt logs, and C paid its own gas. The execution-time revert does not establish that the submitted spoof payload caused a quota-boundary refusal. See `evidence/challenge-01-isolation.json` for the inputs and before/after snapshots. Don't cite this transaction as a zero-quota boundary.
 
 ## Reproduce
 

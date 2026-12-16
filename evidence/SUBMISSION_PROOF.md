@@ -24,11 +24,11 @@
 
 ## Boundaries
 
-- Boundary 1: sender C was refused by ChallengeSponsor at zero quota; the included revert charged C `0.000029108 PROS` (`0x5d87cfcd...`).
+- Boundary 1: the only evidence for a zero-quota ChallengeSponsor decision on this transaction is a read-only preflight for C showing `InsufficientBudget` and 0 remaining quota. The `cSpoofAttempt` receipt itself does not establish a quota refusal, and is not counted as an on-chain quota boundary.
 - Boundary 2: a fresh wallet was refused with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded Door with 1 wei and activated it (`0xd8a7040c...`, `0x9fb87d0e...`). No sponsored `ReferenceApp` call was broadcast.
 - Control: B's successful sponsored request, paid by ChallengeSponsor `0.000034266 PROS` (`0x2e750f6e...`).
 
-These show distinct boundaries: ChallengeSponsor quota enforcement and Door activation gating.
+The supported boundary claim is the preflight refusal followed by preflight approval after Door activation. The `cSpoofAttempt` receipt is retained as a reverted caller/payer-data isolation probe, not proof of a quota boundary.
 
 ## Fresh Unactivated Sender Boundary
 
