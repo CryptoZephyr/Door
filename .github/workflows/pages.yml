@@ -1,11 +1,8 @@
 name: Deploy watch page
 
+# GitHub Pages for this repo is published from the gh-pages branch (legacy).
+# Keep this workflow for manual artifact deploys only.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "web/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
