@@ -10,6 +10,7 @@ On-chain testnet evidence confirms a contract-funded 1-wei wallet submitted a sp
 | --- | --- | --- |
 | 1. ChallengeSponsor quota | B control `0x2e750f6e` vs C refusal `0xe12d77d9` (same sponsor, target, `run(1)`, value 0, empty payerData) | B had 0.01 PROS remaining, Approved, sponsor-paid `0.000034266 PROS`. C had 0 remaining, `InsufficientBudget`, sender-paid `0.000028612 PROS`. |
 | 2. Fresh-sender activation gate | Preflight before/after Door activation (`0xd8a7040c`, `0x9fb87d0e`) | `SENDER_NOT_ACTIVATED` before activation; approved after. No sponsored `ReferenceApp` broadcast in that test. |
+| A. Caller/payer-data isolation | `0x5d87cfcd` (`cSpoofAttempt`) | C claims A's identity via payerData. Receipt reverts; `aBudgetIntact` true. Not a quota boundary. |
 | Control | B `0x2e750f6e` | Successful sponsored `ReferenceApp.run(1)` on ChallengeSponsor. |
 
 ## How it works
@@ -131,6 +132,48 @@ PY
 - TargetedSponsor call test: the sponsor's read-only `willPay` preview approved `Door.activate(F)` and a successful `0x53` transaction activated the fresh F wallet. W signed and consumed the nonce, but W's balance did not change; TargetedSponsor paid 0.000107594 PROS in gas. The TargetedSponsor contract has whitelisted this Door as its `sponsoredTarget` since block 34,753,553. See `evidence/targeted-sponsor-door-activation.json` for both transaction receipts and state comparisons. This verifies the sponsor-paid relayer-to-Door activation call. It does not show F submitting a later sponsored ReferenceApp call.
 - Fresh-sender preflight test: `evidence/dustdoor-boundary-summary.json` records that TargetedSponsor preflight refused `ReferenceApp.run(1)` before activation with `SENDER_NOT_ACTIVATED`, then approved the same request after W funded and activated F. No ReferenceApp transaction was broadcast in that test.
 - Proof pack: `evidence/SUBMISSION_PROOF.md` and `evidence/boundary-summary.json` include the starter-kit artifacts and earlier sponsor-boundary transactions. No private keys are included.
+
+## Agent loop and watch page
+
+Track 3 deliverable: one agent wallet is born at 0 PROS, activated through Door, then does a short sponsored work loop. The static page watches the run log.
+
+Offline first:
+
+```bash
+# Door unit tests (needs Foundry)
+export PATH="$PATH:/opt/data/.foundry/bin"
+forge install foundry-rs/forge-std
+forge test
+
+# Agent dry-run (no broadcast)
+cd agent && npm install
+PRIVATE_KEY_W=0x... BROADCAST=0 MAX_WORK_CALLS=3 node run.mjs
+```
+
+Live run (one time, W cumulative under 0.0069 PROS):
+
+```bash
+PRIVATE_KEY_W=0x... PRIVATE_KEY_AGENT=0x... BROADCAST=1 MAX_WORK_CALLS=3 node run.mjs
+```
+
+Latest live run (agent `0xd3f13d59...`):
+
+- fund Door: `0xff7c083e8afe49fdc4fd80bd7dc4d989c8d02a583f7d66dda226845ad1da1283` (W paid `0.000021055 PROS`)
+- activate: `0x11509f2c10245b394353d42e2c4bfffc0bc4e8485beb3178a4b87cd6c21a9ee2` (TargetedSponsor paid)
+- work: `0xfa9d0656...`, `0x7daa7fd1...`, `0x5ea92dde...` (TargetedSponsor paid; agent balance stayed 1 wei)
+- stopped at `MAX_WORK_CALLS=3` because TargetedSponsor has no depleting per-sender quota (so draining "to zero" would look like farming)
+- W cumulative after run: `0.005136378 PROS` under `0.0069`
+
+Watch page:
+
+```bash
+cd web && python3 -m http.server 8765
+# open http://127.0.0.1:8765
+```
+
+The page reads `web/data/latest.json` only. It never signs and never holds keys. Atlantic RPC does allow browser CORS, but the default path is the run log.
+
+Machine-readable log: `evidence/agent-loop-run.json`.
 
 ## License
 

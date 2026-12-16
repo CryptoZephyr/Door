@@ -1,0 +1,106 @@
+{
+  "startedAt": "2026-12-16T18:53:00.000Z",
+  "network": {
+    "chainId": 688689,
+    "rpcUrl": "https://atlantic.dplabs-internal.com"
+  },
+  "addresses": {
+    "door": "0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299",
+    "targetedSponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+    "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+    "W": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
+    "agent": "0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448"
+  },
+  "notes": {
+    "targetedSponsorQuota": "TargetedSponsor has no remainingBudgetWei(address). Work loop uses eth_estimateGas preflight and MAX_WORK_CALLS=3.",
+    "broadcast": true,
+    "maxWorkCalls": 3,
+    "pageDataSource": "web/data/latest.json from this run log. Browser RPC is optional; the page does not sign."
+  },
+  "spend": {
+    "wPriorPros": 0.005115323000000002,
+    "wCapPros": 0.0069,
+    "wNewPros": 2.1055000000001e-05,
+    "wCumulativePros": 0.005136378000000003
+  },
+  "steps": [
+    {
+      "step": "snapshot",
+      "agent": "0xd3f13d59a1834029bAa3d57Ed38b4B24367C2448",
+      "agentBalanceWei": "0",
+      "agentNonce": 0,
+      "activated": false,
+      "doorBalanceWei": "0",
+      "relayer": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
+      "sponsoredTargetDoor": "0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299",
+      "generatedAgentKey": false
+    },
+    {
+      "step": "fund-door",
+      "txHash": "0xff7c083e8afe49fdc4fd80bd7dc4d989c8d02a583f7d66dda226845ad1da1283",
+      "block": 34801780,
+      "status": 1,
+      "whoPaid": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
+      "agentBalanceWei": "0",
+      "wSpentPros": 2.1055000000001e-05
+    },
+    {
+      "step": "activate-preflight",
+      "ok": true,
+      "approved": true
+    },
+    {
+      "step": "activate",
+      "txHash": "0x11509f2c10245b394353d42e2c4bfffc0bc4e8485beb3178a4b87cd6c21a9ee2",
+      "block": 34801799,
+      "status": 1,
+      "whoPaid": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "agentBalanceWei": "1",
+      "remainingQuota": null
+    },
+    {
+      "step": "quota-check",
+      "remainingQuota": null,
+      "note": "No per-sender TargetedSponsor quota to drain. Using MAX_WORK_CALLS cap.",
+      "maxWorkCalls": 3
+    },
+    {
+      "step": "work",
+      "index": 0,
+      "txHash": "0xfa9d06569a4fa9ca259e0187f69e7438b73fe1881ab2803509774110df7bcfd7",
+      "block": 34801856,
+      "status": 1,
+      "whoPaid": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "agentBalanceWei": "1",
+      "remainingQuota": null
+    },
+    {
+      "step": "work",
+      "index": 1,
+      "txHash": "0x7daa7fd1d4cf434f293568cabc0c587dc6f1f5b19695613866188c14b6b9fab2",
+      "block": 34801863,
+      "status": 1,
+      "whoPaid": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "agentBalanceWei": "1",
+      "remainingQuota": null
+    },
+    {
+      "step": "work",
+      "index": 2,
+      "txHash": "0x5ea92ddee5825132d687ea5be393a3efe6c169cd5c4d1f1751aa276aa222308d",
+      "block": 34801868,
+      "status": 1,
+      "whoPaid": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "agentBalanceWei": "1",
+      "remainingQuota": null
+    },
+    {
+      "step": "limit-hit-stopped",
+      "reason": "reached MAX_WORK_CALLS (TargetedSponsor has no depleting per-sender quota)",
+      "agentBalanceWei": "1",
+      "relayer": "0x29879768DE8D00EFFBEDF60bA681779434d5f798",
+      "wNewPros": 2.1055000000001e-05,
+      "wCumulativePros": 0.005136378000000003
+    }
+  ]
+}
