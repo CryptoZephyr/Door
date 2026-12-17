@@ -81,6 +81,41 @@ function describe(row, ctx) {
         body: 'No retry, no fallback to self-paid gas. The agent ends the loop still holding 1 wei.',
         facts: [['balance', `${esc(row.agentBalanceWei)} wei`], ['relayer still', esc(who(row.relayer))], ['W total spend', `${Number(row.wCumulativePros).toFixed(6)} PROS`]],
       };
+    case 'wallet-state':
+      return {
+        cls: 'work', tag: 'wallet check', title: row.fresh ? 'The wallet is fresh' : 'The wallet already exists',
+        body: row.fresh
+          ? 'Balance 0, nonce 0, and Door has not activated it. That is the state Door.activate needs, so the agent decides from the wallet itself, not from a gas estimate.'
+          : 'The wallet already holds funds or has sent a transaction, so it does not need Door.',
+        facts: [['balance', `${esc(row.balanceWei)} wei`], ['nonce', esc(row.nonce)], ['activated', row.activated ? 'yes' : 'no']],
+      };
+    case 'submit-before-activation': {
+      if (row.dryRun) {
+        return { cls: 'work', tag: 'submit test', title: 'The agent would test the gate first', body: 'In a live run it submits its signed first call before activation and expects the node to refuse it.', facts: [] };
+      }
+      const m = /errcode:\s*(\d+),\s*errmsg:\s*([A-Z_]+)/.exec(row.error || '');
+      const later = (ctx.steps || []).find((s) => s.step === 'work' && s.txHash && lower(s.txHash) === lower(row.txHash));
+      return {
+        cls: 'work',
+        tag: 'submit test',
+        title: row.refused ? 'The network refuses its first call' : 'The node accepted it, which was not expected',
+        body: row.refused
+          ? 'The agent signs a sponsored call and submits it before it has been activated. The node says no: sender not activated. Nothing is mined and nothing is spent.'
+          : 'The node accepted a call from a never-activated wallet, so the run stops here.',
+        facts: [
+          ['answer', esc(row.reason || 'accepted')],
+          ['node error', m ? `errcode ${esc(m[1])} ${esc(m[2])}` : ''],
+          ['mined', row.refused ? 'no' : 'yes'],
+        ],
+        extra: later && row.refused ? `<p class="aside">The same signed call, ${short(row.txHash)}, is mined later as work ${(later.index ?? 0) + 1}, once the wallet exists.</p>` : '',
+      };
+    }
+    case 'preflight-after-activation':
+      return {
+        cls: 'work', tag: 'preflight', title: 'Ask the sponsor again',
+        body: 'With the wallet now on chain, the agent checks once more that the sponsor will pay for its first call.',
+        facts: [['answer', row.approved ? 'approved' : `refused${row.reason ? `: ${esc(row.reason)}` : ''}`]],
+      };
     default:
       return { cls: 'work', tag: row.step, title: 'Step', body: '', facts: [['tx', txLink(row.txHash)]] };
   }
@@ -139,7 +174,7 @@ function render(run) {
   const list = document.getElementById('steps');
   list.removeAttribute('aria-busy');
   list.innerHTML = steps.map((row, i) => {
-    const d = describe(row, { who, budget });
+    const d = describe(row, { who, budget, steps });
     const strip = payer(row, a);
     return `<li class="step ${d.cls}">
       <span class="dot">${i + 1}</span>

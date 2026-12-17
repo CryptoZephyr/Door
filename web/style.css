@@ -139,3 +139,4 @@ h2 { font: 800 1.35rem/1.2 var(--sans); letter-spacing: -0.02em; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .sk, .sk-card { animation: none; } #copy:active { transform: none; } }
 .error { background: var(--stop-soft); color: var(--stop); border-radius: var(--r); padding: 1rem; list-style: none; }
 .error button { margin-top: 0.6rem; font: 600 0.8rem/1 var(--mono); padding: 0.5rem 0.75rem; border: 0; border-radius: 3px; background: var(--stop); color: #fff; cursor: pointer; }
+.card .aside { margin: 0.55rem 0 0; font-size: 0.85rem; color: var(--ink-2); }
