@@ -5,7 +5,7 @@
 ![The Door watch page on a phone](docs/screenshots/watch-mobile.png)
 
 - **Watch the live run:** https://cryptozephyr.github.io/Door/
-- **Demo video:** YOUTUBE_LINK_HERE
+- **Demo video:** https://youtu.be/AyWXAFe0VvE
 - **Built for:** Pharos Gasless Challenge, Track 3 (minimal gasless app or agent loop), Pharos Atlantic Testnet (chain `688689`)
 - **Contract:** [`0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299`](https://atlantic.pharosscan.xyz/address/0x3BC1d9B050554B763e1Ad1a3Bf63eAb047AE2299#code), source verified (Exact Match)
 
